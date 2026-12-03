@@ -82,12 +82,13 @@ function AdminCarForm({ car, onSave, onCancel }) {
         }
     };
 
+    // Colors come from design tokens (styles/theme/tokens.css), so the form works in both themes
     return (
         <form
-            className="!mb-8 !p-7 bg-[#151e32] border border-white/10 rounded-xl shadow-[0_10px_25px_rgba(0,0,0,0.3)]"
+            className="!mb-8 !p-7 bg-surface border border-line rounded-xl shadow-card"
             onSubmit={handleSubmit}
         >
-            <h3 className="!mb-5 text-[1.15rem] font-bold text-white">
+            <h3 className="!mb-5 text-[1.15rem] font-bold text-fg">
                 {car ? `Edit ${car.make} ${car.model}` : 'Add a new car'}
             </h3>
 
@@ -125,7 +126,7 @@ function AdminCarForm({ car, onSave, onCancel }) {
                         name="fuel_type"
                         value={form.fuel_type}
                         onChange={handleChange}
-                        className="w-full !px-4 !py-3 bg-[#0b1120] border border-[#1e293b] rounded-lg text-[0.95rem] text-white outline-none transition-colors duration-200 focus:border-[#3b82f6]"
+                        className="w-full !px-4 !py-3 bg-field border border-line-strong rounded-lg text-[0.95rem] text-fg outline-none transition-colors duration-200 focus:border-primary"
                     >
                         {fuelTypes.map((fuelType) => (
                             <option key={fuelType} value={fuelType}>
@@ -140,22 +141,23 @@ function AdminCarForm({ car, onSave, onCancel }) {
                     <input type="number" name="avg_fuel_consumption" min="0" step="any" placeholder="4.5" value={form.avg_fuel_consumption} onChange={handleChange} />
                 </div>
 
-                <label className="flex items-center gap-[0.6rem] !mb-5 !py-3 text-[0.875rem] font-semibold text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-[0.6rem] !mb-5 !py-3 text-[0.875rem] font-semibold text-fg-secondary cursor-pointer">
                     <input
                         type="checkbox"
                         name="is_rented"
                         checked={form.is_rented}
                         onChange={handleChange}
-                        className="w-[1.1rem] h-[1.1rem] accent-blue-500 cursor-pointer"
+                        className="w-[1.1rem] h-[1.1rem] accent-primary cursor-pointer"
                     />
                     Currently rented
                 </label>
             </div>
 
             <div className="flex gap-4">
+                {/* Darker blue by default, lighter on hover - kept as the original design */}
                 <button
                     type="submit"
-                    className="!mt-2 !px-8 !py-[0.85rem] bg-blue-600 rounded-lg text-[1rem] font-semibold text-white cursor-pointer transition-colors duration-200 hover:bg-blue-500"
+                    className="!mt-2 !px-8 !py-[0.85rem] bg-primary-hover rounded-lg text-[1rem] font-semibold text-on-primary cursor-pointer transition-colors duration-200 hover:bg-primary"
                 >
                     {car ? 'Save changes' : 'Add car'}
                 </button>
@@ -163,7 +165,7 @@ function AdminCarForm({ car, onSave, onCancel }) {
                 {car && (
                     <button
                         type="button"
-                        className="!mt-2 !px-8 !py-[0.85rem] border border-slate-700 rounded-lg text-[1rem] font-semibold text-slate-300 cursor-pointer transition-colors duration-200 hover:border-slate-400 hover:text-white"
+                        className="!mt-2 !px-8 !py-[0.85rem] border border-line-emphasis rounded-lg text-[1rem] font-semibold text-fg-secondary cursor-pointer transition-colors duration-200 hover:border-fg-muted hover:text-fg"
                         onClick={onCancel}
                     >
                         Cancel

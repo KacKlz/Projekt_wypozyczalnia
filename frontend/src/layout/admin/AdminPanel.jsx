@@ -104,8 +104,8 @@ function AdminPanel() {
     return (
         <main className="flex-1 w-full max-w-[1280px] !mx-auto !px-4 sm:!px-8 !pt-10 !pb-16">
             <div className="!mb-7">
-                <h2 className="!mb-2 text-[1.75rem] font-bold text-white">Admin panel</h2>
-                <p className="text-[0.95rem] text-slate-400">Add, edit and remove cars from the fleet</p>
+                <h2 className="!mb-2 text-[1.75rem] font-bold text-fg">Admin panel</h2>
+                <p className="text-[0.95rem] text-fg-muted">Add, edit and remove cars from the fleet</p>
             </div>
 
             {message && (
