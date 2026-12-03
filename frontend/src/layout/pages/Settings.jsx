@@ -3,6 +3,7 @@ import { Sun, Moon, Monitor, User, Lock, TriangleAlert } from 'lucide-react';
 import { validateEmail, validateName, validatePassword, validatePasswordMatch } from '../../validation';
 import SettingsCard from '../settings/SettingsCard';
 import FormField from '../settings/FormField';
+import { useTheme } from '../../theme/useTheme';
 
 // Static list, defined outside the component so it is not recreated on every render
 const themeOptions = [
@@ -30,8 +31,8 @@ function Settings({ user, setUser }) {
         'flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#151e32] px-4 py-2 text-sm font-medium text-slate-300 hover:border-white/20 hover:text-white lg:rounded-xl';
 
     // APPEARANCE
-    // UI only for now, applying the theme will be handled in feature/theme
-    const [theme, setTheme] = useState('dark');
+    // Shared app-wide state: ThemeProvider saves it in localStorage and applies it to <html data-theme>
+    const { theme, setTheme } = useTheme();
 
     // ACCOUNT
     const [name, setName] = useState(user?.imie || '');
@@ -276,7 +277,7 @@ function Settings({ user, setUser }) {
                                     );
                                 })}
                             </div>
-                            <p className="mt-3 text-xs text-slate-400">Light theme is coming soon.</p>
+                            <p className="mt-3 text-xs text-slate-400">System follows your device's light or dark setting.</p>
                         </fieldset>
                     </SettingsCard>
 
