@@ -15,6 +15,7 @@
     --color-field: #0b1120;
     --color-overlay: rgb(255 255 255 / 0.06);
     --color-header-solid: #0f172a;
+    --color-surface-hover: #1e293b;
 
     /* Text */
     --color-fg: #f8fafc;
@@ -78,6 +79,7 @@
     --color-surface-alt: #f1f5f9;
     --color-field: #ffffff;
     --color-overlay: rgb(15 23 42 / 0.05);
+    --color-surface-hover: #e2e8f0;
 
     /* Text */
     --color-fg: #0f172a;
