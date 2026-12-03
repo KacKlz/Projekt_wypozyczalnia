@@ -14,6 +14,7 @@
     --color-surface-alt: #111827;
     --color-field: #0b1120;
     --color-overlay: rgb(255 255 255 / 0.06);
+    --color-header-solid: #0f172a;
 
     /* Text */
     --color-fg: #f8fafc;
@@ -24,6 +25,7 @@
     /* Borders */
     --color-line: rgb(255 255 255 / 0.1);
     --color-line-strong: #1e293b;
+    --color-line-soft: rgb(255 255 255 / 0.08);
 
     /* Brand */
     --color-primary: #3b82f6;
