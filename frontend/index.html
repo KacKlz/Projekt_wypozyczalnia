@@ -7,24 +7,24 @@
   <!--
     Theme bootstrap: runs before the page is painted, so there is no flash
     of the wrong theme. Must stay in sync with src/theme/themeStorage.js
-    (same localStorage key and values).
+    (same localStorage key, values and default).
   -->
   <script>
     (function () {
+      var stored = null;
       try {
-        var stored = localStorage.getItem('theme');
-        // Default stays 'dark' until the theme feature is finished
-        var preference =
-                stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
-        var resolved =
-                preference === 'system'
-                        ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-                        : preference;
-        document.documentElement.dataset.theme = resolved;
+        stored = localStorage.getItem('theme');
       } catch (e) {
-        // localStorage can be blocked (e.g. strict privacy mode) - fall back to dark
-        document.documentElement.dataset.theme = 'dark';
+        // localStorage can be blocked (e.g. strict privacy mode) - use the default
       }
+      // No saved choice = follow the operating system
+      var preference =
+              stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+      var resolved =
+              preference === 'system'
+                      ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+                      : preference;
+      document.documentElement.dataset.theme = resolved;
     })();
   </script>
   <title>projekt-wypozyczalnia</title>

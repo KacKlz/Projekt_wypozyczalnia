@@ -5,9 +5,8 @@
  */
 export const THEME_STORAGE_KEY = 'theme';
 export const THEMES = ['light', 'dark', 'system'];
-// Default stays 'dark' until the theme feature is finished
-export const DEFAULT_THEME = 'dark';
-
+// No saved choice = follow the operating system
+export const DEFAULT_THEME = 'system';
 export function readStoredTheme() {
     try {
         const stored = localStorage.getItem(THEME_STORAGE_KEY);
