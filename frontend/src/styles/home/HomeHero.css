@@ -1,3 +1,5 @@
+/* All colors come from design tokens (styles/theme/tokens.css) */
+
 .home-hero {
     padding: 3rem 1rem 2.5rem;
     text-align: center;
@@ -9,11 +11,11 @@
     font-size: clamp(2rem, 5vw, 3.5rem);
     font-weight: 800;
     line-height: 1.15;
-    color: #ffffff;
+    color: var(--color-fg);
 }
 
 .home-hero-highlight {
-    color: #3b82f6;
+    color: var(--color-primary);
 }
 
 .home-hero-subtitle {
@@ -21,5 +23,5 @@
     margin: 0 auto;
     font-size: 1rem;
     line-height: 1.6;
-    color: #94a3b8;
+    color: var(--color-fg-muted);
 }

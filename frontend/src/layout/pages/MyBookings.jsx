@@ -56,34 +56,34 @@ const Icons = {
     )
 };
 
-// Status badge color helper
+// Status badge color helper (colors from design tokens, so badges work in both themes)
 const getBadgeClasses = (status) => {
     switch (status) {
         case 'active':
-            return 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+            return 'bg-success/15 text-success-fg border border-success/30';
         case 'upcoming':
-            return 'bg-blue-500/15 text-blue-400 border border-blue-500/30';
+            return 'bg-primary/15 text-link border border-primary/30';
         case 'completed':
-            return 'bg-slate-500/15 text-slate-400 border border-slate-500/30';
+            return 'bg-fg-subtle/15 text-fg-muted border border-fg-subtle/30';
         case 'cancelled':
-            return 'bg-red-500/15 text-red-400 border border-red-500/30';
+            return 'bg-danger/15 text-danger-fg border border-danger/30';
         default:
-            return 'bg-slate-500/15 text-slate-400 border border-slate-500/30';
+            return 'bg-fg-subtle/15 text-fg-muted border border-fg-subtle/30';
     }
 };
 
 const getDotClasses = (status) => {
     switch (status) {
         case 'active':
-            return 'bg-emerald-400';
+            return 'bg-success';
         case 'upcoming':
-            return 'bg-blue-400';
+            return 'bg-primary';
         case 'completed':
-            return 'bg-slate-400';
+            return 'bg-fg-muted';
         case 'cancelled':
-            return 'bg-red-400';
+            return 'bg-danger';
         default:
-            return 'bg-slate-400';
+            return 'bg-fg-muted';
     }
 };
 
@@ -252,15 +252,17 @@ function MyBookings() {
         setNotice({ type: 'info', text: message });
     };
 
+    // Colors come from design tokens (styles/theme/tokens.css), so the page works in both themes.
+    // "fg/[0.04]" etc. = a faint tint of the text color (white-ish in dark, dark in light).
     return (
         <main className="w-full max-w-[1200px] mx-auto px-6 md:px-10 py-12">
             {/* Header */}
             <div className="mb-8">
                 <div>
-                    <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">
-                        My <span className="text-blue-500">Bookings</span>
+                    <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-fg">
+                        My <span className="text-primary">Bookings</span>
                     </h1>
-                    <p className="mt-2 text-slate-400 text-base max-w-xl">
+                    <p className="mt-2 text-fg-muted text-base max-w-xl">
                         Manage your active vehicle rentals, review past orders, and view documents.
                     </p>
                 </div>
@@ -269,13 +271,13 @@ function MyBookings() {
             {/* Stats grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
                 {statCards.map(({ key, label, Icon }) => (
-                    <div key={key} className="flex items-center gap-3 bg-[#151e32] border border-white/[0.08] rounded-xl px-5 py-4">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-500/10 text-blue-400 shrink-0">
+                    <div key={key} className="flex items-center gap-3 bg-surface border border-line-soft rounded-xl px-5 py-4">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-link shrink-0">
                             <Icon />
                         </div>
                         <div>
-                            <div className="text-xl font-bold text-white">{stats[key]}</div>
-                            <div className="text-xs text-slate-400 uppercase tracking-wider">{label}</div>
+                            <div className="text-xl font-bold text-fg">{stats[key]}</div>
+                            <div className="text-xs text-fg-muted uppercase tracking-wider">{label}</div>
                         </div>
                     </div>
                 ))}
@@ -285,8 +287,8 @@ function MyBookings() {
             {notice && (
                 <div className={`flex items-center justify-between gap-3 mb-6 px-5 py-3 rounded-xl text-sm font-medium ${
                     notice.type === 'error'
-                        ? 'bg-red-500/10 border border-red-500/30 text-red-300'
-                        : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
+                        ? 'bg-danger/10 border border-danger/30 text-danger-fg'
+                        : 'bg-success/10 border border-success/30 text-success-fg'
                 }`}>
                     <span>{typeof notice === 'string' ? notice : notice.text}</span>
                     <button
@@ -300,7 +302,7 @@ function MyBookings() {
             )}
 
             {/* Toolbar: Tabs & Search */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 pb-5 border-b border-white/[0.08]">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 pb-5 border-b border-line-soft">
                 <div className="flex flex-wrap gap-1.5">
                     {tabs.map(({ key, label, stat }) => (
                         <button
@@ -308,16 +310,16 @@ function MyBookings() {
                             type="button"
                             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer border-none ${
                                 activeTab === key
-                                    ? 'bg-blue-500 text-white shadow-md shadow-blue-500/25'
-                                    : 'bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-slate-200'
+                                    ? 'bg-primary text-on-primary shadow-md shadow-primary/25'
+                                    : 'bg-fg/[0.04] text-fg-muted hover:bg-fg/[0.08] hover:text-fg'
                             }`}
                             onClick={() => setActiveTab(key)}
                         >
                             <span>{label}</span>
                             <span className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-md text-xs font-bold ${
                                 activeTab === key
-                                    ? 'bg-white/20 text-white'
-                                    : 'bg-white/[0.06] text-slate-500'
+                                    ? 'bg-on-primary/20 text-on-primary'
+                                    : 'bg-fg/[0.06] text-fg-muted'
                             }`}>
                                 {stats[stat]}
                             </span>
@@ -326,12 +328,12 @@ function MyBookings() {
                 </div>
 
                 <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle pointer-events-none">
                         <Icons.Search />
                     </span>
                     <input
                         type="text"
-                        className="w-full md:w-64 pl-9 pr-9 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-sm text-slate-200 placeholder-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-colors"
+                        className="w-full md:w-64 pl-9 pr-9 py-2.5 rounded-lg bg-fg/[0.04] border border-line-soft text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
                         placeholder="Search by car, city or ID..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -339,7 +341,7 @@ function MyBookings() {
                     {searchQuery && (
                         <button
                             type="button"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 bg-transparent border-none cursor-pointer text-sm"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-secondary bg-transparent border-none cursor-pointer text-sm"
                             onClick={() => setSearchQuery('')}
                         >
                             ✕
@@ -351,15 +353,15 @@ function MyBookings() {
             {/* Content: Loading / Error / Cards / Empty */}
             {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
-                    <div className="w-10 h-10 rounded-full border-[3px] border-blue-500/20 border-t-blue-500 animate-spin" />
-                    <p className="text-slate-400 text-sm">Loading your reservations...</p>
+                    <div className="w-10 h-10 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin" />
+                    <p className="text-fg-muted text-sm">Loading your reservations...</p>
                 </div>
             ) : fetchError ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-                    <p className="text-red-400 text-sm">{fetchError}</p>
+                    <p className="text-danger-fg text-sm">{fetchError}</p>
                     <button
                         type="button"
-                        className="px-5 py-2.5 rounded-lg bg-blue-500 text-white text-sm font-semibold hover:bg-blue-600 transition-colors cursor-pointer border-none"
+                        className="px-5 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors cursor-pointer border-none"
                         onClick={fetchBookings}
                     >
                         Retry
@@ -379,13 +381,13 @@ function MyBookings() {
                         );
 
                         return (
-                            <div key={bookingKey} className="bg-[#151e32] border border-white/[0.08] rounded-xl shadow-lg overflow-hidden transition-shadow duration-200 hover:shadow-xl hover:shadow-black/20">
+                            <div key={bookingKey} className="bg-surface border border-line-soft rounded-xl shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-card">
                                 {/* Card header */}
-                                <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06] bg-white/[0.02]">
+                                <div className="flex items-center justify-between px-5 py-3.5 border-b border-fg/[0.06] bg-fg/[0.02]">
                                     <div className="flex items-center gap-3">
-                                        <span className="text-sm font-bold text-white font-mono">#{item.id ?? item._id}</span>
+                                        <span className="text-sm font-bold text-fg font-mono">#{item.id ?? item._id}</span>
                                         {item.createdAt && (
-                                            <span className="text-xs text-slate-500">Booked on {item.createdAt}</span>
+                                            <span className="text-xs text-fg-subtle">Booked on {item.createdAt}</span>
                                         )}
                                     </div>
                                     {item.status && (
@@ -404,14 +406,14 @@ function MyBookings() {
                                             <img
                                                 src={item.image}
                                                 alt={item.carName || 'Vehicle'}
-                                                className="w-24 h-16 rounded-lg object-cover border border-white/[0.08] shrink-0"
+                                                className="w-24 h-16 rounded-lg object-cover border border-line-soft shrink-0"
                                                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                                             />
                                         )}
                                         <div className="flex flex-col gap-1">
-                                            <h3 className="text-base font-bold text-white leading-tight">{item.carName || 'Vehicle'}</h3>
+                                            <h3 className="text-base font-bold text-fg leading-tight">{item.carName || 'Vehicle'}</h3>
                                             {(item.category || item.plate) && (
-                                                <span className="text-xs text-slate-400">
+                                                <span className="text-xs text-fg-muted">
                                                     {[item.category, item.plate].filter(Boolean).join(' • ')}
                                                 </span>
                                             )}
@@ -420,7 +422,7 @@ function MyBookings() {
                                                     {item.specs.map((spec, idx) => (
                                                         <span
                                                             key={idx}
-                                                            className="inline-block px-2 py-0.5 rounded-md bg-white/[0.05] text-[0.7rem] text-slate-400 border border-white/[0.06]"
+                                                            className="inline-block px-2 py-0.5 rounded-md bg-fg/[0.05] text-[0.7rem] text-fg-muted border border-fg/[0.06]"
                                                         >
                                                             {spec}
                                                         </span>
@@ -433,15 +435,15 @@ function MyBookings() {
                                     {/* Itinerary */}
                                     <div className="flex flex-col gap-3 justify-center">
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="text-[0.65rem] uppercase tracking-widest text-slate-500 font-semibold">Pick-up</span>
+                                            <span className="text-[0.65rem] uppercase tracking-widest text-fg-subtle font-semibold">Pick-up</span>
                                             {item.pickupDate && (
-                                                <span className="flex items-center text-sm text-slate-300">
+                                                <span className="flex items-center text-sm text-fg-secondary">
                                                     <Icons.Calendar />
                                                     {item.pickupDate}
                                                 </span>
                                             )}
                                             {item.pickupLocation && (
-                                                <span className="flex items-center text-xs text-slate-400">
+                                                <span className="flex items-center text-xs text-fg-muted">
                                                     <Icons.MapPin />
                                                     {item.pickupLocation}
                                                 </span>
@@ -449,21 +451,21 @@ function MyBookings() {
                                         </div>
 
                                         {item.duration && (
-                                            <div className="self-start px-2.5 py-1 rounded-md bg-blue-500/10 text-blue-400 text-xs font-semibold">
+                                            <div className="self-start px-2.5 py-1 rounded-md bg-primary/10 text-link text-xs font-semibold">
                                                 Rental duration: {item.duration}
                                             </div>
                                         )}
 
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="text-[0.65rem] uppercase tracking-widest text-slate-500 font-semibold">Drop-off</span>
+                                            <span className="text-[0.65rem] uppercase tracking-widest text-fg-subtle font-semibold">Drop-off</span>
                                             {item.returnDate && (
-                                                <span className="flex items-center text-sm text-slate-300">
+                                                <span className="flex items-center text-sm text-fg-secondary">
                                                     <Icons.Calendar />
                                                     {item.returnDate}
                                                 </span>
                                             )}
                                             {item.returnLocation && (
-                                                <span className="flex items-center text-xs text-slate-400">
+                                                <span className="flex items-center text-xs text-fg-muted">
                                                     <Icons.MapPin />
                                                     {item.returnLocation}
                                                 </span>
@@ -474,16 +476,16 @@ function MyBookings() {
                                     {/* Pricing */}
                                     <div className="flex flex-row items-center gap-3 md:col-span-2 lg:col-span-1 lg:flex-col lg:items-end lg:justify-center">
                                         {item.dailyRate && (
-                                            <span className="text-xs text-slate-400">{item.dailyRate} / day</span>
+                                            <span className="text-xs text-fg-muted">{item.dailyRate} / day</span>
                                         )}
                                         {item.totalPrice && (
-                                            <div className="text-xl font-extrabold text-white">{item.totalPrice}</div>
+                                            <div className="text-xl font-extrabold text-fg">{item.totalPrice}</div>
                                         )}
                                         {item.paymentStatus && (
                                             <span className={`inline-block px-2.5 py-1 rounded-md text-xs font-semibold ${
                                                 item.status === 'cancelled'
-                                                    ? 'bg-amber-500/10 text-amber-400'
-                                                    : 'bg-emerald-500/10 text-emerald-400'
+                                                    ? 'bg-warning/10 text-warning-fg'
+                                                    : 'bg-success/10 text-success-fg'
                                             }`}>
                                                 {item.paymentStatus}
                                             </span>
@@ -492,11 +494,11 @@ function MyBookings() {
                                 </div>
 
                                 {/* Footer */}
-                                <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-white/[0.06] bg-white/[0.015]">
+                                <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-fg/[0.06] bg-fg/[0.015]">
                                     {hasDetails ? (
                                         <button
                                             type="button"
-                                            className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-blue-400 transition-colors bg-transparent border-none cursor-pointer font-medium"
+                                            className="flex items-center gap-1.5 text-sm text-fg-muted hover:text-link transition-colors bg-transparent border-none cursor-pointer font-medium"
                                             onClick={() => handleToggleExpand(bookingKey)}
                                         >
                                             <span>{isExpanded ? 'Hide details' : 'View details'}</span>
@@ -509,7 +511,7 @@ function MyBookings() {
                                             <>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-blue-500 text-white text-sm font-semibold hover:bg-blue-600 transition-colors cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
                                                     disabled={returningId === bookingKey}
                                                     onClick={() => handleReturnBooking(bookingKey)}
                                                 >
@@ -517,14 +519,14 @@ function MyBookings() {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-white/[0.06] text-slate-300 text-sm font-semibold hover:bg-white/[0.1] transition-colors cursor-pointer border border-white/[0.08]"
+                                                    className="px-4 py-2 rounded-lg bg-fg/[0.06] text-fg-secondary text-sm font-semibold hover:bg-fg/[0.1] transition-colors cursor-pointer border border-line-soft"
                                                     onClick={() => handleActionClick(`Extension request sent for #${bookingKey}.`)}
                                                 >
                                                     Extend rental
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-white/[0.06] text-slate-300 text-sm font-semibold hover:bg-white/[0.1] transition-colors cursor-pointer border border-white/[0.08]"
+                                                    className="px-4 py-2 rounded-lg bg-fg/[0.06] text-fg-secondary text-sm font-semibold hover:bg-fg/[0.1] transition-colors cursor-pointer border border-line-soft"
                                                     onClick={() => handleActionClick(`Rental pass for #${bookingKey} generated.`)}
                                                 >
                                                     Digital Key Pass
@@ -536,7 +538,7 @@ function MyBookings() {
                                             <>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-red-500/15 text-red-400 text-sm font-semibold hover:bg-red-500/25 transition-colors cursor-pointer border border-red-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    className="px-4 py-2 rounded-lg bg-danger/15 text-danger-fg text-sm font-semibold hover:bg-danger/25 transition-colors cursor-pointer border border-danger/30 disabled:opacity-50 disabled:cursor-not-allowed"
                                                     disabled={cancellingId === bookingKey}
                                                     onClick={() => handleCancelBooking(bookingKey)}
                                                 >
@@ -544,14 +546,14 @@ function MyBookings() {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-white/[0.06] text-slate-300 text-sm font-semibold hover:bg-white/[0.1] transition-colors cursor-pointer border border-white/[0.08]"
+                                                    className="px-4 py-2 rounded-lg bg-fg/[0.06] text-fg-secondary text-sm font-semibold hover:bg-fg/[0.1] transition-colors cursor-pointer border border-line-soft"
                                                     onClick={() => handleActionClick(`Modify window opened for #${bookingKey}.`)}
                                                 >
                                                     Modify dates
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-blue-500 text-white text-sm font-semibold hover:bg-blue-600 transition-colors cursor-pointer border-none"
+                                                    className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors cursor-pointer border-none"
                                                     onClick={() => handleActionClick(`Voucher PDF for #${bookingKey} downloaded.`)}
                                                 >
                                                     Download voucher
@@ -563,14 +565,14 @@ function MyBookings() {
                                             <>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-white/[0.06] text-slate-300 text-sm font-semibold hover:bg-white/[0.1] transition-colors cursor-pointer border border-white/[0.08]"
+                                                    className="px-4 py-2 rounded-lg bg-fg/[0.06] text-fg-secondary text-sm font-semibold hover:bg-fg/[0.1] transition-colors cursor-pointer border border-line-soft"
                                                     onClick={() => handleActionClick(`Refund receipt for #${bookingKey} downloaded.`)}
                                                 >
                                                     Receipt
                                                 </button>
                                                 <Link
                                                     to="/fleet"
-                                                    className="inline-block px-4 py-2 rounded-lg bg-blue-500 text-white text-sm font-semibold hover:bg-blue-600 transition-colors no-underline"
+                                                    className="inline-block px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors no-underline"
                                                 >
                                                     Browse fleet
                                                 </Link>
@@ -581,14 +583,14 @@ function MyBookings() {
 
                                 {/* Expandable details */}
                                 {isExpanded && hasDetails && (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 px-5 py-5 border-t border-white/[0.06] bg-[#0d1526]">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 px-5 py-5 border-t border-fg/[0.06] bg-canvas">
                                         {(item.details.insurance || item.details.deposit) && (
                                             <div>
-                                                <h4 className="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-2">Insurance</h4>
-                                                {item.details.insurance && <p className="text-sm text-slate-300">{item.details.insurance}</p>}
+                                                <h4 className="text-xs uppercase tracking-widest text-fg-subtle font-semibold mb-2">Insurance</h4>
+                                                {item.details.insurance && <p className="text-sm text-fg-secondary">{item.details.insurance}</p>}
                                                 {item.details.deposit && (
-                                                    <p className="text-xs text-slate-500 mt-1">
-                                                        Deposit: <strong className="text-slate-400">{item.details.deposit}</strong>
+                                                    <p className="text-xs text-fg-subtle mt-1">
+                                                        Deposit: <strong className="text-fg-muted">{item.details.deposit}</strong>
                                                     </p>
                                                 )}
                                             </div>
@@ -596,17 +598,17 @@ function MyBookings() {
 
                                         {item.details.mileage && (
                                             <div>
-                                                <h4 className="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-2">Mileage policy</h4>
-                                                <p className="text-sm text-slate-300">{item.details.mileage}</p>
+                                                <h4 className="text-xs uppercase tracking-widest text-fg-subtle font-semibold mb-2">Mileage policy</h4>
+                                                <p className="text-sm text-fg-secondary">{item.details.mileage}</p>
                                             </div>
                                         )}
 
                                         {Array.isArray(item.details.extras) && item.details.extras.length > 0 && (
                                             <div>
-                                                <h4 className="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-2">Included options</h4>
+                                                <h4 className="text-xs uppercase tracking-widest text-fg-subtle font-semibold mb-2">Included options</h4>
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {item.details.extras.map((extra, idx) => (
-                                                        <span key={idx} className="px-2 py-0.5 rounded-md bg-white/[0.05] text-xs text-slate-400 border border-white/[0.06]">
+                                                        <span key={idx} className="px-2 py-0.5 rounded-md bg-fg/[0.05] text-xs text-fg-muted border border-fg/[0.06]">
                                                             {extra}
                                                         </span>
                                                     ))}
@@ -616,11 +618,11 @@ function MyBookings() {
 
                                         {item.details.support && (
                                             <div>
-                                                <h4 className="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-2">Emergency contact</h4>
-                                                <p className="text-sm text-slate-300">{item.details.support}</p>
-                                                <p className="text-xs text-slate-500 mt-1">
+                                                <h4 className="text-xs uppercase tracking-widest text-fg-subtle font-semibold mb-2">Emergency contact</h4>
+                                                <p className="text-sm text-fg-secondary">{item.details.support}</p>
+                                                <p className="text-xs text-fg-subtle mt-1">
                                                     Questions?{' '}
-                                                    <Link to="/contact" className="text-blue-500 hover:text-blue-400 transition-colors">
+                                                    <Link to="/contact" className="text-primary hover:text-link transition-colors">
                                                         Contact support
                                                     </Link>
                                                 </p>
@@ -635,11 +637,11 @@ function MyBookings() {
             ) : (
                 /* Empty state */
                 <div className="flex flex-col items-center justify-center py-20 gap-5 text-center">
-                    <div className="flex items-center justify-center w-16 h-16 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-500">
+                    <div className="flex items-center justify-center w-16 h-16 rounded-full bg-fg/[0.04] border border-line-soft text-fg-subtle">
                         <Icons.Car />
                     </div>
-                    <h3 className="text-lg font-bold text-white">No bookings yet</h3>
-                    <p className="text-sm text-slate-400 max-w-md">
+                    <h3 className="text-lg font-bold text-fg">No bookings yet</h3>
+                    <p className="text-sm text-fg-muted max-w-md">
                         {searchQuery
                             ? `No reservation matches your search "${searchQuery}".`
                             : "You don't have any bookings in our database yet. Choose a car from our fleet and hit the road!"}
@@ -647,7 +649,7 @@ function MyBookings() {
                     <div>
                         <Link
                             to="/fleet"
-                            className="inline-block px-6 py-3 rounded-xl bg-blue-500 text-white text-sm font-bold hover:bg-blue-600 transition-colors no-underline shadow-lg shadow-blue-500/25"
+                            className="inline-block px-6 py-3 rounded-xl bg-primary text-on-primary text-sm font-bold hover:bg-primary-hover transition-colors no-underline shadow-lg shadow-primary/25"
                         >
                             Book a car now
                         </Link>

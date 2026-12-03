@@ -1,3 +1,5 @@
+/* All colors come from design tokens (styles/theme/tokens.css) */
+
 .user-menu {
     position: relative;
 }
@@ -16,9 +18,9 @@
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: #1e293b;
-    border: 2px solid #3b82f6;
-    color: #ffffff;
+    background: var(--color-avatar);
+    border: 2px solid var(--color-primary);
+    color: var(--color-fg);
     font-size: 1.1rem;
     font-weight: 700;
     display: flex;
@@ -28,11 +30,13 @@
 }
 
 .user-menu-trigger:hover .user-avatar {
-    background: #3b82f6;
+    background: var(--color-primary);
+    /* Letter on the blue background must stay white in both themes */
+    color: var(--color-on-primary);
 }
 
 .user-menu-chevron {
-    color: #cbd5e1;
+    color: var(--color-fg-secondary);
     font-size: 1rem;
     transition: transform 0.2s;
 }
@@ -46,10 +50,10 @@
     right: 0;
     top: calc(100% + 12px);
     min-width: 240px;
-    background: #151e32;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-soft);
     border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-card);
     padding: 0.5rem 0;
     z-index: 100;
 }
@@ -57,8 +61,8 @@
 .user-menu-greeting {
     padding: 0.75rem 1.25rem;
     font-size: 1rem;
-    color: #94a3b8;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--color-fg-muted);
+    border-bottom: 1px solid var(--color-line-soft);
     margin-bottom: 0.5rem;
 }
 
@@ -69,7 +73,7 @@
     background: none;
     border: none;
     text-align: left;
-    color: #ffffff;
+    color: var(--color-fg);
     font-size: 1.1rem;
     font-weight: 500;
     text-decoration: none;
@@ -78,9 +82,9 @@
 }
 
 .user-menu-item:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--color-overlay);
 }
 
 .user-menu-logout {
-    color: #fca5a5;
+    color: var(--color-danger-fg);
 }

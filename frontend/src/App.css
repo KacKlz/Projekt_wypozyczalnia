@@ -1,6 +1,13 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "./styles/theme/tokens.css";
+@import "./styles/theme/theme-transition.css";
+
+/*
+ * All colors below come from design tokens (styles/theme/tokens.css).
+ * Do not add new hex colors here - add a token instead, so both themes work.
+ */
 
 @layer base {
     *,
@@ -13,8 +20,8 @@
     }
 
     body {
-        background-color: #0b1120;
-        color: #f8fafc;
+        background-color: var(--color-canvas);
+        color: var(--color-fg);
         min-height: 100vh;
     }
 }
@@ -34,9 +41,9 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgba(15, 23, 42, 0.9);
+    background: var(--color-header);
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--color-line-soft);
     padding: 0.75rem 1rem;
     display: flex;
     justify-content: space-between;
@@ -55,6 +62,7 @@
     width: auto;
     object-fit: contain;
     border-radius: 50%;
+    /* Shadow stays black in both themes on purpose */
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
@@ -63,7 +71,7 @@
     font-size: 1.1rem;
     font-weight: 800;
     letter-spacing: 0.1em;
-    color: #ffffff;
+    color: var(--color-fg);
     text-transform: uppercase;
 }
 
@@ -77,8 +85,9 @@
     align-items: flex-start;
     gap: 0;
     padding: 0.5rem 1rem 1rem;
-    background: #0f172a;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    /* Solid (not transparent) so page content doesn't show through the mobile menu */
+    background: var(--color-header-solid);
+    border-bottom: 1px solid var(--color-line-soft);
     max-height: calc(100vh - 100%);
     max-height: calc(100dvh - 100%);
     overflow-y: auto;
@@ -106,7 +115,7 @@
     display: block;
     height: 3px;
     border-radius: 2px;
-    background: #cbd5e1;
+    background: var(--color-fg-secondary);
     transition: transform 0.2s, opacity 0.2s;
 }
 
@@ -127,7 +136,7 @@
     padding: 0.85rem 0;
     background: none;
     border: none;
-    color: #cbd5e1;
+    color: var(--color-fg-secondary);
     font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
@@ -136,7 +145,7 @@
 }
 
 .nav-link:hover {
-    color: #3b82f6;
+    color: var(--color-primary);
 }
 
 .main-content {
@@ -148,13 +157,13 @@
 }
 
 .form-box {
-    background: #151e32;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-soft);
     border-radius: 12px;
     padding: 1.75rem 1.25rem;
     width: 100%;
     max-width: 420px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-card);
 }
 
 .login-container {
@@ -172,11 +181,11 @@
     width: 100%;
     max-width: 420px;
     height: 200px;
-    background: #151e32;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-soft);
     border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-card);
     display: flex;
 }
 
@@ -202,13 +211,13 @@
 .form-header h2 {
     font-size: 1.5rem;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--color-fg);
     margin-bottom: 0.5rem;
 }
 
 .form-header p {
     font-size: 0.875rem;
-    color: #94a3b8;
+    color: var(--color-fg-muted);
 }
 
 .form-field {
@@ -221,30 +230,30 @@
 .form-field label {
     font-size: 0.875rem;
     font-weight: 600;
-    color: #cbd5e1;
+    color: var(--color-fg-secondary);
 }
 
 .form-field input {
     width: 100%;
     padding: 0.75rem 1rem;
-    background: #0b1120;
-    border: 1px solid #1e293b;
+    background: var(--color-field);
+    border: 1px solid var(--color-line-strong);
     border-radius: 8px;
-    color: #ffffff;
+    color: var(--color-fg);
     font-size: 1rem;
     outline: none;
     transition: border-color 0.2s;
 }
 
 .form-field input:focus {
-    border-color: #3b82f6;
+    border-color: var(--color-primary);
 }
 
 .btn-primary {
     width: 100%;
     padding: 0.85rem;
-    background: #3b82f6;
-    color: #ffffff;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     border: none;
     border-radius: 8px;
     font-weight: 600;
@@ -255,20 +264,20 @@
 }
 
 .btn-primary:hover {
-    background: #2563eb;
+    background: var(--color-primary-hover);
 }
 
 .form-footer {
     margin-top: 1.5rem;
     text-align: center;
     font-size: 0.875rem;
-    color: #94a3b8;
+    color: var(--color-fg-muted);
 }
 
 .btn-link {
     background: none;
     border: none;
-    color: #3b82f6;
+    color: var(--color-primary);
     font-weight: 600;
     cursor: pointer;
     font-size: 0.875rem;
@@ -279,10 +288,11 @@
     text-decoration: underline;
 }
 
+/* color-mix() = the token color at 15% opacity (same as the old rgba(..., 0.15)) */
 .message-error {
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid #ef4444;
-    color: #fca5a5;
+    background: color-mix(in srgb, var(--color-danger) 15%, transparent);
+    border: 1px solid var(--color-danger);
+    color: var(--color-danger-fg);
     padding: 0.75rem;
     border-radius: 8px;
     font-size: 0.875rem;
@@ -291,9 +301,9 @@
 }
 
 .message-success {
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid #10b981;
-    color: #6ee7b7;
+    background: color-mix(in srgb, var(--color-success) 15%, transparent);
+    border: 1px solid var(--color-success);
+    color: var(--color-success-fg);
     padding: 0.75rem;
     border-radius: 8px;
     font-size: 0.875rem;
@@ -310,13 +320,13 @@
 
 .header-greeting {
     font-size: 1rem;
-    color: #cbd5e1;
+    color: var(--color-fg-secondary);
 }
 
 .btn-header {
     padding: 0.5rem 0.9rem;
-    background: #3b82f6;
-    color: #ffffff;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     border: none;
     border-radius: 10px;
     font-weight: 600;
@@ -328,11 +338,11 @@
 }
 
 .btn-header:hover {
-    background: #2563eb;
+    background: var(--color-primary-hover);
 }
 
 .nav-link.active {
-    color: #ffffff;
+    color: var(--color-fg);
 }
 
 .nav-link.active::after {
@@ -343,5 +353,5 @@
     width: 100%;
     height: 3px;
     border-radius: 2px;
-    background: #3b82f6;
+    background: var(--color-primary);
 }

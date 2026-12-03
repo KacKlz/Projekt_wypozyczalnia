@@ -85,7 +85,7 @@ function Fleet() {
             setBookingId(null);
         }
     };
-    
+
     const sortedVehicles = useMemo(() => {
         return [...vehicles].sort((a, b) => {
             if (sortBy === 'price-asc') {
@@ -113,21 +113,22 @@ function Fleet() {
         document.getElementById('fleet-section')?.scrollIntoView({ behavior: 'smooth' });
     };
 
+    // Colors come from design tokens (styles/theme/tokens.css), so the page works in both themes
     return (
-        <main className="mx-auto max-w-6xl px-6 py-10 text-[#f8fafc]">
+        <main className="mx-auto max-w-6xl px-6 py-10 text-fg">
             <section className="grid grid-cols-1 items-center gap-10 pb-16 lg:grid-cols-2">
                 <div className="space-y-5">
-                    <span className="inline-block text-xs font-semibold tracking-[0.2em] text-blue-400 uppercase">
+                    <span className="inline-block text-xs font-semibold tracking-[0.2em] text-link uppercase">
                         PREMIUM CAR RENTAL
                     </span>
 
-                    <h1 className="text-4xl leading-tight font-bold tracking-tight text-white sm:text-5xl">
+                    <h1 className="text-4xl leading-tight font-bold tracking-tight text-fg sm:text-5xl">
                         Find the perfect car
                         <br />
                         for your journey
                     </h1>
 
-                    <p className="max-w-lg text-base leading-relaxed text-slate-400">
+                    <p className="max-w-lg text-base leading-relaxed text-fg-muted">
                         Browse our fleet and choose a vehicle tailored to
                         your travel needs.
                     </p>
@@ -140,7 +141,7 @@ function Fleet() {
                                     .getElementById('fleet-section')
                                     ?.scrollIntoView({ behavior: 'smooth' })
                             }
-                            className="cursor-pointer rounded-xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
+                            className="cursor-pointer rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
                         >
                             Book Now
                         </button>
@@ -152,28 +153,28 @@ function Fleet() {
                                     .getElementById('fleet-section')
                                     ?.scrollIntoView({ behavior: 'smooth' })
                             }
-                            className="cursor-pointer rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+                            className="cursor-pointer rounded-xl border border-line-emphasis bg-header-solid/80 px-5 py-3 text-sm font-semibold text-fg transition hover:border-fg-subtle hover:bg-surface-hover"
                         >
                             View Fleet
                         </button>
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#111827] p-6 text-sm text-slate-400 shadow-xl">
+                <div className="rounded-2xl border border-line bg-surface-alt p-6 text-sm text-fg-muted shadow-xl">
                     There will be search section
                 </div>
             </section>
 
             <section id="fleet-section" className="pt-4">
                 <div className="mb-6">
-                    <h2 className="text-2xl font-bold text-white">Our Fleet</h2>
-                    <p className="mt-1 text-sm text-slate-400">
+                    <h2 className="text-2xl font-bold text-fg">Our Fleet</h2>
+                    <p className="mt-1 text-sm text-fg-muted">
                         Browse our range of vehicles available for rental.
                     </p>
                 </div>
 
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#111827] px-5 py-3.5">
-                    <span className="text-sm font-medium text-slate-300">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface-alt px-5 py-3.5">
+                    <span className="text-sm font-medium text-fg-secondary">
                         {loading
                             ? 'Loading vehicles...'
                             : `Found ${sortedVehicles.length} vehicles`}
@@ -182,7 +183,7 @@ function Fleet() {
                     <div className="flex items-center gap-2.5">
                         <label
                             htmlFor="fleet-sort-select"
-                            className="text-xs font-medium text-slate-400"
+                            className="text-xs font-medium text-fg-muted"
                         >
                             Sort by
                         </label>
@@ -193,7 +194,7 @@ function Fleet() {
                                 setSortBy(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-1.5 text-sm text-white outline-none transition focus:border-blue-500"
+                            className="rounded-lg border border-line-emphasis bg-field px-3 py-1.5 text-sm text-fg outline-none transition focus:border-primary"
                         >
                             <option value="price-asc">Price: low to high</option>
                             <option value="price-desc">Price: high to low</option>
@@ -203,25 +204,25 @@ function Fleet() {
                 </div>
 
                 <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_1fr]">
-                    <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 text-sm text-slate-400">
+                    <div className="rounded-2xl border border-line bg-surface-alt p-5 text-sm text-fg-muted">
                         There will be filters section
                     </div>
 
                     <div className="min-w-0">
                         {bookingError && (
-                            <div className="mb-4 rounded-2xl border border-red-500/30 bg-red-950/40 p-4 text-center text-sm text-red-200">
+                            <div className="mb-4 rounded-2xl border border-danger/30 bg-danger/10 p-4 text-center text-sm text-danger-fg">
                                 {bookingError}
                             </div>
                         )}
 
                         {error && (
-                            <div className="rounded-2xl border border-red-500/30 bg-red-950/40 p-6 text-center text-sm text-red-200">
+                            <div className="rounded-2xl border border-danger/30 bg-danger/10 p-6 text-center text-sm text-danger-fg">
                                 {error}
                             </div>
                         )}
 
                         {!loading && !error && sortedVehicles.length === 0 && (
-                            <div className="rounded-2xl border border-white/10 bg-[#111827] p-8 text-center text-sm text-slate-400">
+                            <div className="rounded-2xl border border-line bg-surface-alt p-8 text-center text-sm text-fg-muted">
                                 No vehicles found.
                             </div>
                         )}
@@ -237,41 +238,41 @@ function Fleet() {
                                         return (
                                             <article
                                                 key={vehicleId}
-                                                className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#111827] transition hover:border-blue-500/40"
+                                                className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-alt transition hover:border-primary/40"
                                             >
-                                                <div className="flex h-32 items-start justify-between bg-gradient-to-br from-slate-800 to-slate-900 p-4">
+                                                <div className="flex h-32 items-start justify-between bg-gradient-to-br from-surface-hover to-header-solid p-4">
                                                     <span
                                                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                                                             vehicle.is_rented
-                                                                ? 'bg-amber-500/15 text-amber-300'
-                                                                : 'bg-emerald-500/15 text-emerald-300'
+                                                                ? 'bg-warning/15 text-warning-fg'
+                                                                : 'bg-success/15 text-success-fg'
                                                         }`}
                                                     >
                                                         {vehicle.is_rented ? 'Rented' : 'Available'}
                                                     </span>
-                                                    <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+                                                    <span className="text-xs font-semibold tracking-wider text-fg-muted uppercase">
                                                         {vehicle.fuel_type}
                                                     </span>
                                                 </div>
 
                                                 <div className="flex flex-1 flex-col p-5">
-                                                    <h3 className="text-lg font-bold text-white">
+                                                    <h3 className="text-lg font-bold text-fg">
                                                         {vehicle.make} {vehicle.model}
                                                     </h3>
 
-                                                    <p className="mt-1.5 text-xs text-slate-400">
+                                                    <p className="mt-1.5 text-xs text-fg-muted">
                                                         {vehicle.fuel_type} · {vehicle.doors} doors ·{' '}
                                                         {vehicle.avg_fuel_consumption} L/100km
                                                     </p>
 
-                                                    <p className="mt-2 text-xs text-slate-400">
+                                                    <p className="mt-2 text-xs text-fg-muted">
                                                         Mileage: {vehicle.mileage?.toLocaleString()} km
                                                     </p>
 
-                                                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                                                        <span className="text-lg font-bold text-white">
+                                                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
+                                                        <span className="text-lg font-bold text-fg">
                                                             {vehicle.daily_rate} PLN{' '}
-                                                            <span className="text-xs font-normal text-slate-400">
+                                                            <span className="text-xs font-normal text-fg-muted">
                                                                 / day
                                                             </span>
                                                         </span>
@@ -282,8 +283,8 @@ function Fleet() {
                                                             onClick={() => handleBookVehicle(vehicle)}
                                                             className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
                                                                 isUnavailable
-                                                                    ? 'cursor-not-allowed bg-slate-800 text-slate-500'
-                                                                    : 'cursor-pointer bg-blue-500 text-white hover:bg-blue-400'
+                                                                    ? 'cursor-not-allowed bg-surface-hover text-fg-subtle'
+                                                                    : 'cursor-pointer bg-primary text-on-primary hover:bg-primary-hover'
                                                             }`}
                                                         >
                                                             {isBookingThis
@@ -308,7 +309,7 @@ function Fleet() {
                                             type="button"
                                             disabled={safePage === 1}
                                             onClick={() => handlePageChange(safePage - 1)}
-                                            className="cursor-pointer rounded-lg border border-slate-700 bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                                            className="cursor-pointer rounded-lg border border-line-emphasis bg-surface-alt px-3.5 py-2 text-xs font-semibold text-fg transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             Prev
                                         </button>
@@ -322,8 +323,8 @@ function Fleet() {
                                                     onClick={() => handlePageChange(pageNumber)}
                                                     className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                                                         safePage === pageNumber
-                                                            ? 'bg-blue-500 text-white'
-                                                            : 'border border-slate-700 bg-[#111827] text-slate-200 hover:bg-slate-800'
+                                                            ? 'bg-primary text-on-primary'
+                                                            : 'border border-line-emphasis bg-surface-alt text-fg hover:bg-surface-hover'
                                                     }`}
                                                 >
                                                     {pageNumber}
@@ -335,7 +336,7 @@ function Fleet() {
                                             type="button"
                                             disabled={safePage === totalPages}
                                             onClick={() => handlePageChange(safePage + 1)}
-                                            className="cursor-pointer rounded-lg border border-slate-700 bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                                            className="cursor-pointer rounded-lg border border-line-emphasis bg-surface-alt px-3.5 py-2 text-xs font-semibold text-fg transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             Next
                                         </button>
