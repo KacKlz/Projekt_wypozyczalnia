@@ -28,7 +28,7 @@ function Settings({ user, setUser }) {
     const userInitial = userName.charAt(0).toUpperCase();
 
     const navLinkClass =
-        'flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#151e32] px-4 py-2 text-sm font-medium text-slate-300 hover:border-white/20 hover:text-white lg:rounded-xl';
+        'flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-fg-secondary hover:border-fg/20 hover:text-fg lg:rounded-xl';
 
     // APPEARANCE
     // Shared app-wide state: ThemeProvider saves it in localStorage and applies it to <html data-theme>
@@ -197,22 +197,22 @@ function Settings({ user, setUser }) {
 
     return (
         <main className="mx-auto w-full max-w-(--content-width) px-4 py-8 md:px-10 md:py-12">
-            <h1 className="mb-2 text-3xl font-bold text-white md:text-4xl">Settings</h1>
-            <p className="text-slate-400">
+            <h1 className="mb-2 text-3xl font-bold text-fg md:text-4xl">Settings</h1>
+            <p className="text-fg-muted">
                 Manage your appearance, account details and password.
             </p>
 
             {/* Profile card */}
-            <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#151e32]">
-                <div className="h-24 bg-[#1d3a6e]"></div>
+            <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+                <div className="h-24 bg-banner"></div>
                 {/* Negative margin pulls the avatar up so it overlaps the banner */}
                 <div className="-mt-11 flex flex-wrap items-end gap-4 px-5 pb-6 md:gap-6 md:px-8">
-                    <div className="flex size-26 items-center justify-center rounded-full border-4 border-[#151e32] bg-blue-500 text-4xl font-bold text-white">
+                    <div className="flex size-26 items-center justify-center rounded-full border-4 border-surface bg-primary text-4xl font-bold text-on-primary">
                         {userInitial}
                     </div>
                     <div className="pb-1">
-                        <h2 className="text-2xl font-semibold text-white">{userName}</h2>
-                        <p className="text-sm text-slate-400">{user?.email}</p>
+                        <h2 className="text-2xl font-semibold text-fg">{userName}</h2>
+                        <p className="text-sm text-fg-muted">{user?.email}</p>
                     </div>
                 </div>
             </section>
@@ -261,7 +261,7 @@ function Settings({ user, setUser }) {
                                     return (
                                         <label
                                             key={option.value}
-                                            className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-white/10 bg-[#0f1729] p-4 text-sm font-medium text-slate-300 hover:border-white/20 has-checked:border-blue-500 has-checked:bg-blue-500/10 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-blue-500"
+                                            className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-line bg-surface-alt p-4 text-sm font-medium text-fg-secondary hover:border-fg/20 has-checked:border-primary has-checked:bg-primary/10 has-checked:text-fg has-focus-visible:ring-2 has-focus-visible:ring-primary"
                                         >
                                             <input
                                                 type="radio"
@@ -277,7 +277,7 @@ function Settings({ user, setUser }) {
                                     );
                                 })}
                             </div>
-                            <p className="mt-3 text-xs text-slate-400">System follows your device's light or dark setting.</p>
+                            <p className="mt-3 text-xs text-fg-muted">System follows your device's light or dark setting.</p>
                         </fieldset>
                     </SettingsCard>
 
@@ -321,7 +321,7 @@ function Settings({ user, setUser }) {
                                 {accountFeedback && (
                                     <p
                                         aria-hidden="true"
-                                        className={`text-sm ${accountFeedback.type === 'success' ? 'text-emerald-400' : 'text-red-400'}`}
+                                        className={`text-sm ${accountFeedback.type === 'success' ? 'text-success-fg' : 'text-danger-fg'}`}
                                     >
                                         {accountFeedback.text}
                                     </p>
@@ -329,7 +329,7 @@ function Settings({ user, setUser }) {
                                 <button
                                     type="submit"
                                     disabled={isSavingAccount}
-                                    className="w-full rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
+                                    className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
                                 >
                                     {isSavingAccount ? 'Saving…' : 'Save changes'}
                                 </button>
@@ -389,7 +389,7 @@ function Settings({ user, setUser }) {
                                 {passwordFeedback && (
                                     <p
                                         aria-hidden="true"
-                                        className={`text-sm ${passwordFeedback.type === 'success' ? 'text-emerald-400' : 'text-red-400'}`}
+                                        className={`text-sm ${passwordFeedback.type === 'success' ? 'text-success-fg' : 'text-danger-fg'}`}
                                     >
                                         {passwordFeedback.text}
                                     </p>
@@ -397,7 +397,7 @@ function Settings({ user, setUser }) {
                                 <button
                                     type="submit"
                                     disabled={isSavingPassword}
-                                    className="w-full rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
+                                    className="w-full rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
                                 >
                                     {isSavingPassword ? 'Updating…' : 'Update password'}
                                 </button>
@@ -420,12 +420,12 @@ function Settings({ user, setUser }) {
                                 {deleteError}
                             </p>
                             {isDeleteConfirmOpen ? (
-                                <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4">
-                                    <p className="text-sm text-red-200">
+                                <div className="rounded-lg border border-danger/40 bg-danger/10 p-4">
+                                    <p className="text-sm text-danger-fg">
                                         Are you sure? This action cannot be undone.
                                     </p>
                                     {deleteError && (
-                                        <p aria-hidden="true" className="mt-2 text-sm font-medium text-red-300">
+                                        <p aria-hidden="true" className="mt-2 text-sm font-medium text-danger-fg">
                                             {deleteError}
                                         </p>
                                     )}
@@ -437,7 +437,7 @@ function Settings({ user, setUser }) {
                                                 setIsDeleteConfirmOpen(false);
                                                 setDeleteError(null);
                                             }}
-                                            className="rounded-lg border border-white/10 px-5 py-2.5 text-sm font-semibold text-slate-300 hover:border-white/20 hover:text-white"
+                                            className="rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-fg-secondary hover:border-fg/20 hover:text-fg"
                                         >
                                             Cancel
                                         </button>
@@ -445,7 +445,7 @@ function Settings({ user, setUser }) {
                                             type="button"
                                             onClick={handleDeleteAccount}
                                             disabled={isDeletingAccount}
-                                            className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                            className="rounded-lg bg-danger-strong px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-danger-strong-hover disabled:cursor-not-allowed disabled:opacity-60"
                                         >
                                             {isDeletingAccount ? 'Deleting…' : 'Yes, delete my account'}
                                         </button>
@@ -456,7 +456,7 @@ function Settings({ user, setUser }) {
                                     <button
                                         type="button"
                                         onClick={() => setIsDeleteConfirmOpen(true)}
-                                        className="w-full rounded-lg border border-red-500/60 px-5 py-2.5 text-sm font-semibold text-red-300 hover:bg-red-500/10 md:w-auto"
+                                        className="w-full rounded-lg border border-danger/60 px-5 py-2.5 text-sm font-semibold text-danger-fg hover:bg-danger/10 md:w-auto"
                                     >
                                         Delete account
                                     </button>
