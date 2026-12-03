@@ -77,7 +77,7 @@ const getDotClasses = (status) => {
         case 'active':
             return 'bg-success';
         case 'upcoming':
-            return 'bg-link';
+            return 'bg-primary';
         case 'completed':
             return 'bg-fg-muted';
         case 'cancelled':
@@ -381,7 +381,7 @@ function MyBookings() {
                         );
 
                         return (
-                            <div key={bookingKey} className="bg-surface border border-line-soft rounded-xl shadow-lg overflow-hidden transition-shadow duration-200 hover:shadow-xl hover:shadow-black/20">
+                            <div key={bookingKey} className="bg-surface border border-line-soft rounded-xl shadow-lg overflow-hidden transition-shadow duration-200 hover:shadow-card">
                                 {/* Card header */}
                                 <div className="flex items-center justify-between px-5 py-3.5 border-b border-fg/[0.06] bg-fg/[0.02]">
                                     <div className="flex items-center gap-3">

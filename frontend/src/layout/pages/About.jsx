@@ -276,7 +276,7 @@ function About() {
                                     </code>
                                     <Link
                                         to={section.path}
-                                        className="text-sm font-semibold text-link transition hover:underline"
+                                        className="text-sm font-semibold text-link transition hover:text-primary hover:underline"
                                     >
                                         Open page &rarr;
                                     </Link>
