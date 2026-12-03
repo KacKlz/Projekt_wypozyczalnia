@@ -319,7 +319,7 @@ function MyBookings() {
                             <span className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-md text-xs font-bold ${
                                 activeTab === key
                                     ? 'bg-on-primary/20 text-on-primary'
-                                    : '\'bg-fg/[0.06] text-fg-muted\'\'bg-fg/[0.06] text-fg-muted\''
+                                    : 'bg-fg/[0.06] text-fg-muted'
                             }`}>
                                 {stats[stat]}
                             </span>
