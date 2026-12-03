@@ -20,11 +20,10 @@
                 preference === 'system'
                         ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
                         : preference;
-        if (resolved === 'light') {
-          document.documentElement.dataset.theme = 'light';
-        }
+        document.documentElement.dataset.theme = resolved;
       } catch (e) {
         // localStorage can be blocked (e.g. strict privacy mode) - fall back to dark
+        document.documentElement.dataset.theme = 'dark';
       }
     })();
   </script>

@@ -26,11 +26,8 @@ export function storeTheme(theme) {
     }
 }
 
-// Sets <html data-theme="light"> or removes it (dark is the default in CSS)
+// Always sets <html data-theme="light|dark">, so the active theme is easy to see
+// in DevTools and to target in CSS. Dark styles live on :root, so "dark" changes nothing visually.
 export function applyTheme(resolvedTheme) {
-    if (resolvedTheme === 'light') {
-        document.documentElement.dataset.theme = 'light';
-    } else {
-        delete document.documentElement.dataset.theme;
-    }
+    document.documentElement.dataset.theme = resolvedTheme;
 }
