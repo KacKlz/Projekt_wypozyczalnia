@@ -1,0 +1,52 @@
+/*
+ * Design tokens: one set of variables used by plain CSS (var(--color-surface))
+ * and by Tailwind classes (bg-surface, text-fg-muted, border-line...).
+ * Values below = current dark theme. The light theme will override them later.
+ *
+ * "static" makes Tailwind always emit these variables, even if a token is only
+ * used in plain CSS through var() and never as a Tailwind class.
+ */
+@theme static {
+    /* Backgrounds */
+    --color-canvas: #0b1120;
+    --color-header: rgb(15 23 42 / 0.9);
+    --color-surface: #151e32;
+    --color-surface-alt: #111827;
+    --color-field: #0b1120;
+    --color-overlay: rgb(255 255 255 / 0.06);
+
+    /* Text */
+    --color-fg: #f8fafc;
+    --color-fg-secondary: #cbd5e1;
+    --color-fg-muted: #94a3b8;
+    --color-fg-subtle: #64748b;
+
+    /* Borders */
+    --color-line: rgb(255 255 255 / 0.1);
+    --color-line-strong: #1e293b;
+
+    /* Brand */
+    --color-primary: #3b82f6;
+    --color-primary-hover: #2563eb;
+    --color-on-primary: #ffffff;
+    --color-link: #60a5fa;
+
+    /* Status */
+    --color-danger: #ef4444;
+    --color-danger-strong: #dc2626;
+    --color-danger-strong-hover: #b91c1c;
+    --color-danger-fg: #fca5a5;
+    --color-success: #10b981;
+    --color-success-fg: #6ee7b7;
+    --color-warning: #f59e0b;
+    --color-warning-fg: #fcd34d;
+    --color-accent: #a855f7;
+    --color-accent-fg: #c084fc;
+
+    /* Special */
+    --color-banner: #1d3a6e;
+    --color-avatar: #1e293b;
+
+    /* Shadows */
+    --shadow-card: 0 10px 25px rgb(0 0 0 / 0.3);
+}
