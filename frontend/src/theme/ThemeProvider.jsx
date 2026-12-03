@@ -5,7 +5,7 @@ import {
     THEME_STORAGE_KEY,
     readStoredTheme,
     storeTheme,
-    applyTheme
+    applyThemeWithTransition
 } from './themeStorage';
 
 const LIGHT_QUERY = '(prefers-color-scheme: light)';
@@ -45,8 +45,9 @@ function ThemeProvider({ children }) {
     // The theme actually shown on screen
     const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
+    // Animated switch; skipped automatically when the theme on <html> is already correct
     useEffect(() => {
-        applyTheme(resolvedTheme);
+        applyThemeWithTransition(resolvedTheme);
     }, [resolvedTheme]);
 
     // Stable function, so components can safely use it in effect dependencies

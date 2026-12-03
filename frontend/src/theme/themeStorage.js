@@ -30,3 +30,21 @@ export function storeTheme(theme) {
 export function applyTheme(resolvedTheme) {
     document.documentElement.dataset.theme = resolvedTheme;
 }
+
+// Same as applyTheme, but animated with the View Transitions API (styles in theme-transition.css).
+// Falls back to an instant switch when the browser has no support or the user prefers reduced motion.
+export function applyThemeWithTransition(resolvedTheme) {
+    const root = document.documentElement;
+
+    // Nothing changes (first render after the index.html script, StrictMode re-run) - no animation
+    if (root.dataset.theme === resolvedTheme) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!document.startViewTransition || prefersReducedMotion) {
+        applyTheme(resolvedTheme);
+        return;
+    }
+
+    document.startViewTransition(() => applyTheme(resolvedTheme));
+}
