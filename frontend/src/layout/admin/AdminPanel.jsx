@@ -122,7 +122,7 @@ function AdminPanel() {
             />
 
             {isLoading ? (
-                <p className="!py-8 text-center text-slate-400">Loading cars...</p>
+                <p className="!py-8 text-center text-fg-muted">Loading cars...</p>
             ) : (
                 <AdminCarsTable
                     cars={cars}
