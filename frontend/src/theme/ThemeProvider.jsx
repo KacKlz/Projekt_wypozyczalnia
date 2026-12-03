@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './ThemeContext';
-import { THEMES, readStoredTheme, storeTheme, applyTheme } from './themeStorage';
+import {
+    THEMES,
+    THEME_STORAGE_KEY,
+    readStoredTheme,
+    storeTheme,
+    applyTheme
+} from './themeStorage';
 
 const LIGHT_QUERY = '(prefers-color-scheme: light)';
 
@@ -23,6 +29,19 @@ function ThemeProvider({ children }) {
         return () => mediaQuery.removeEventListener('change', handleChange);
     }, []);
 
+    // Sync between browser tabs: the 'storage' event fires in OTHER tabs
+    // when one tab changes localStorage (key === null means storage was cleared)
+    useEffect(() => {
+        const handleStorage = (event) => {
+            if (event.key === THEME_STORAGE_KEY || event.key === null) {
+                setThemeState(readStoredTheme());
+            }
+        };
+
+        window.addEventListener('storage', handleStorage);
+        return () => window.removeEventListener('storage', handleStorage);
+    }, []);
+
     // The theme actually shown on screen
     const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
@@ -30,17 +49,20 @@ function ThemeProvider({ children }) {
         applyTheme(resolvedTheme);
     }, [resolvedTheme]);
 
-    function setTheme(nextTheme) {
+    // Stable function, so components can safely use it in effect dependencies
+    const setTheme = useCallback((nextTheme) => {
         if (!THEMES.includes(nextTheme)) return;
         setThemeState(nextTheme);
         storeTheme(nextTheme);
-    }
+    }, []);
 
-    return (
-        <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
-            {children}
-        </ThemeContext.Provider>
+    // New object only when something actually changes, so consumers don't re-render for nothing
+    const value = useMemo(
+        () => ({ theme, resolvedTheme, setTheme }),
+        [theme, resolvedTheme, setTheme]
     );
+
+    return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export default ThemeProvider;
