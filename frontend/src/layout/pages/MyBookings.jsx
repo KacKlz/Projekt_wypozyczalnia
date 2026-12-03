@@ -319,7 +319,7 @@ function MyBookings() {
                             <span className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-md text-xs font-bold ${
                                 activeTab === key
                                     ? 'bg-on-primary/20 text-on-primary'
-                                    : 'bg-fg/[0.06] text-fg-subtle'
+                                    : '\'bg-fg/[0.06] text-fg-muted\'\'bg-fg/[0.06] text-fg-muted\''
                             }`}>
                                 {stats[stat]}
                             </span>
@@ -381,7 +381,7 @@ function MyBookings() {
                         );
 
                         return (
-                            <div key={bookingKey} className="bg-surface border border-line-soft rounded-xl shadow-lg overflow-hidden transition-shadow duration-200 hover:shadow-card">
+                            <div key={bookingKey} className="bg-surface border border-line-soft rounded-xl shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-card">
                                 {/* Card header */}
                                 <div className="flex items-center justify-between px-5 py-3.5 border-b border-fg/[0.06] bg-fg/[0.02]">
                                     <div className="flex items-center gap-3">
