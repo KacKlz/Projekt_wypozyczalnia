@@ -97,8 +97,8 @@
     /* Borders (from faintest to strongest) */
     --color-line: rgb(15 23 42 / 0.1);
     --color-line-soft: rgb(15 23 42 / 0.08);
-    --color-line-strong: #cbd5e1;
-    --color-line-emphasis: #94a3b8;
+    --color-line-strong: #8391a7;
+    --color-line-emphasis: #64748b;
 
     /* Brand - slightly darker blue, so white text on buttons stays readable */
     --color-primary: #2563eb;
@@ -114,7 +114,7 @@
     --color-success: #059669;
     --color-success-fg: #047857;
     --color-warning: #d97706;
-    --color-warning-fg: #b45309;
+    --color-warning-fg: #92400e;
     --color-accent: #9333ea;
     --color-accent-fg: #7e22ce;
 
