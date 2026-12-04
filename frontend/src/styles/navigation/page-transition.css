@@ -48,13 +48,69 @@
     mix-blend-mode: normal;
 }
 
-/* Fade (step 1 - direction-aware slide comes next) */
-:root[data-vt="nav"]::view-transition-old(page) {
+/*
+ * Direction-aware slide.
+ * forward: old page leaves to the left, new page comes in from the right.
+ * back:    mirrored.
+ * fade:    pages outside the menu (Settings, My bookings...).
+ */
+:root[data-vt="nav"] {
+    --nav-shift: 32px;
+}
+
+/* forward */
+:root[data-vt="nav"][data-nav-dir="forward"]::view-transition-old(page) {
+    animation: page-out-left 160ms ease-in both;
+}
+
+:root[data-vt="nav"][data-nav-dir="forward"]::view-transition-new(page) {
+    animation: page-in-from-right 220ms 40ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* back */
+:root[data-vt="nav"][data-nav-dir="back"]::view-transition-old(page) {
+    animation: page-out-right 160ms ease-in both;
+}
+
+:root[data-vt="nav"][data-nav-dir="back"]::view-transition-new(page) {
+    animation: page-in-from-left 220ms 40ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* fade */
+:root[data-vt="nav"][data-nav-dir="fade"]::view-transition-old(page) {
     animation: page-fade-out 150ms ease-in both;
 }
 
-:root[data-vt="nav"]::view-transition-new(page) {
+:root[data-vt="nav"][data-nav-dir="fade"]::view-transition-new(page) {
     animation: page-fade-in 200ms 50ms ease-out both;
+}
+
+@keyframes page-out-left {
+    to {
+        transform: translateX(calc(-1 * var(--nav-shift)));
+        opacity: 0;
+    }
+}
+
+@keyframes page-in-from-right {
+    from {
+        transform: translateX(var(--nav-shift));
+        opacity: 0;
+    }
+}
+
+@keyframes page-out-right {
+    to {
+        transform: translateX(var(--nav-shift));
+        opacity: 0;
+    }
+}
+
+@keyframes page-in-from-left {
+    from {
+        transform: translateX(calc(-1 * var(--nav-shift)));
+        opacity: 0;
+    }
 }
 
 @keyframes page-fade-out {

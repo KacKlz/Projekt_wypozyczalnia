@@ -19,3 +19,18 @@ export function isNavItemVisible(item, user) {
     if (item.guestOnly) return !user;
     return true;
 }
+
+// Position of a path in the menu order, or -1 for pages outside the menu (Settings, My bookings...)
+function getNavIndex(pathname) {
+    return NAV_ITEMS.findIndex((item) => item.to === pathname);
+}
+
+// Slide direction for page transitions:
+// 'forward' = further right in the menu, 'back' = further left, 'fade' = page outside the menu
+export function getNavDirection(fromPathname, toPathname) {
+    const from = getNavIndex(fromPathname);
+    const to = getNavIndex(toPathname);
+
+    if (from === -1 || to === -1) return 'fade';
+    return to > from ? 'forward' : 'back';
+}

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { startTypedTransition } from '../utils/viewTransition';
+import { getNavDirection } from './navItems';
 
 function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,6 +38,11 @@ function RouteTransitions({ children }) {
         setShownLocation(location);
     }
 
+    // 'forward' | 'back' | 'fade' - based on the menu order in navItems.js
+    const navDirection = shouldAnimate
+        ? getNavDirection(shownLocation.pathname, location.pathname)
+        : null;
+
     useLayoutEffect(() => {
         if (!shouldAnimate) return;
 
@@ -46,9 +52,10 @@ function RouteTransitions({ children }) {
                 // flushSync: the new page must be in the DOM before the browser takes the "after" snapshot
                 flushSync(() => setShownLocation(location));
             },
-            { navDir: 'fade' }
+            // Becomes data-nav-dir on <html>, read by page-transition.css
+            { navDir: navDirection }
         );
-    }, [shouldAnimate, location]);
+    }, [shouldAnimate, location, navDirection]);
 
     // Scroll to the top after clicking a link (PUSH). Back/forward (POP) keeps the browser's behavior.
     // Layout effect runs inside flushSync, so the "after" snapshot is already scrolled to the top.
