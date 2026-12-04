@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import logoImage from './assets/CarLogo.png';
 import UserMenu from './layout/header/UserMenu';
+import { NAV_ITEMS, isNavItemVisible } from './navigation/navItems';
 
 function Header({ user, onLogout }) {
     const { pathname } = useLocation();
@@ -58,6 +59,9 @@ function Header({ user, onLogout }) {
         }
     };
 
+    // Links visible for the current user, in menu order (see navigation/navItems.js)
+    const visibleNavItems = NAV_ITEMS.filter((item) => isNavItemVisible(item, user));
+
     return (
         <header className="header-bar">
             <div className="logo-container">
@@ -91,34 +95,11 @@ function Header({ user, onLogout }) {
                 className={`nav-menu${isNavOpen ? ' open' : ''}`}
                 onClick={handleNavClick}
             >
-                <NavLink to="/" end className="nav-link">
-                    Home
-                </NavLink>
-                <NavLink to="/fleet" className="nav-link">
-                    Our fleet
-                </NavLink>
-                <NavLink to="/about" className="nav-link">
-                    About
-                </NavLink>
-                <NavLink to="/contact" className="nav-link">
-                    Contact
-                </NavLink>
-                {user && user.role === 'admin' && (
-                    <NavLink to="/admin" className="nav-link">
-                        Admin panel
+                {visibleNavItems.map((item) => (
+                    <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
+                        {item.label}
                     </NavLink>
-                )}
-
-                {!user && (
-                    <>
-                        <NavLink to="/login" className="nav-link">
-                            Sign In
-                        </NavLink>
-                        <NavLink to="/register" className="nav-link">
-                            Sign Up
-                        </NavLink>
-                    </>
-                )}
+                ))}
             </nav>
 
             {user && (
