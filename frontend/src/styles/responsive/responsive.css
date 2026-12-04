@@ -85,7 +85,8 @@
 
     .nav-menu {
         display: flex;
-        position: static;
+        /* Reference point for the sliding .nav-indicator */
+        position: relative;
         flex-direction: row;
         align-items: center;
         gap: 1.75rem;
@@ -101,7 +102,12 @@
         padding: 0.35rem 0;
     }
 
+    /* Desktop uses the single sliding underline instead of per-link ::after */
     .nav-link.active::after {
-        bottom: -4px;
+        display: none;
+    }
+
+    .nav-indicator {
+        display: block;
     }
 }

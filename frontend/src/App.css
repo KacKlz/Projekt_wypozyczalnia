@@ -3,6 +3,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./styles/theme/tokens.css";
 @import "./styles/theme/theme-transition.css";
+@import "./styles/navigation/page-transition.css";
 
 /*
  * All colors below come from design tokens (styles/theme/tokens.css).
@@ -33,6 +34,17 @@
 
 .app {
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/*
+ * Wrapper around the routed pages. It repeats the layout of .app (flex column),
+ * so pages behave exactly as before: e.g. .main-content { flex: 1 } on Login/Register
+ * still fills the height and centers the form.
+ */
+.page-view {
+    flex: 1;
     display: flex;
     flex-direction: column;
 }
@@ -345,6 +357,7 @@
     color: var(--color-fg);
 }
 
+/* Mobile (hamburger menu): simple underline under the active link */
 .nav-link.active::after {
     content: "";
     position: absolute;
@@ -354,4 +367,36 @@
     height: 3px;
     border-radius: 2px;
     background: var(--color-primary);
+}
+
+/*
+ * Desktop: one sliding underline under the whole menu.
+ * Header.jsx sets its width and translateX to match the active link.
+ * Shown only from 1024px (see responsive.css).
+ */
+.nav-indicator {
+    display: none;
+    position: absolute;
+    left: 0;
+    bottom: -4px;
+    width: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-primary);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Transition enabled after the first position is set (no slide on page load) */
+.nav-indicator.is-ready {
+    transition:
+            transform 260ms cubic-bezier(0.2, 0, 0, 1),
+            width 260ms cubic-bezier(0.2, 0, 0, 1),
+            opacity 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-indicator.is-ready {
+        transition: none;
+    }
 }
