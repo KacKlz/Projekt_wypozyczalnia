@@ -3,6 +3,7 @@
  * Must stay in sync with the bootstrap script in index.html
  * (same localStorage key, same values, same default).
  */
+import { startTypedTransition } from '../utils/viewTransition';
 export const THEME_STORAGE_KEY = 'theme';
 export const THEMES = ['light', 'dark', 'system'];
 // No saved choice = follow the operating system
@@ -54,7 +55,8 @@ export function applyThemeWithTransition(resolvedTheme) {
     }
 
     pendingTheme = resolvedTheme;
-    const transition = document.startViewTransition(() => applyTheme(resolvedTheme));
+    // Typed as "theme", so only theme-transition.css styles this transition
+    const transition = startTypedTransition('theme', () => applyTheme(resolvedTheme));
 
     // A newer transition skips this one, but its callback still runs first,
     // so the last requested theme always wins

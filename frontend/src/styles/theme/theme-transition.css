@@ -4,24 +4,27 @@
  * the old one shrinks with rounded corners and fades into a dark backdrop,
  * then the new one grows back to full size.
  * Started from applyThemeWithTransition() in src/theme/themeStorage.js.
+ *
+ * Every rule is scoped to :root[data-vt="theme"], so page navigation
+ * transitions (data-vt="nav") are not affected.
  */
 
 /* Dark backdrop visible behind the shrinking page */
-::view-transition {
+:root[data-vt="theme"]::view-transition {
     background: rgb(0 0 0 / 0.85);
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
+:root[data-vt="theme"]::view-transition-old(root),
+:root[data-vt="theme"]::view-transition-new(root) {
     /* Default blending brightens overlapping snapshots - we want a clean cross-over */
     mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+:root[data-vt="theme"]::view-transition-old(root) {
     animation: theme-out 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-::view-transition-new(root) {
+:root[data-vt="theme"]::view-transition-new(root) {
     animation: theme-in 320ms 120ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
@@ -44,8 +47,8 @@
 
 /* Respect the "Reduce motion" system setting */
 @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
+    :root[data-vt="theme"]::view-transition-old(root),
+    :root[data-vt="theme"]::view-transition-new(root) {
         animation: none;
     }
 }
