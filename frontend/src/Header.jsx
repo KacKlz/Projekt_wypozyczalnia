@@ -70,8 +70,9 @@ function Header({ user, onLogout }) {
         const moveIndicator = () => {
             const activeLink = nav.querySelector('.nav-link.active');
 
-            // Page outside the menu (e.g. Settings) - hide the underline
-            if (!activeLink) {
+            // Page outside the menu (e.g. Settings), or mobile layout where the underline is display: none.
+            // Marking it hidden makes it reappear in place (no slide-in) when the desktop layout returns.
+            if (!activeLink || getComputedStyle(indicator).display === 'none') {
                 indicator.style.opacity = '0';
                 return;
             }
