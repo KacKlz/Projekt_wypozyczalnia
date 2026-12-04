@@ -125,6 +125,24 @@
     }
 }
 
+/*
+ * Sliding underline of the active menu link (desktop only).
+ * The browser moves and resizes it from the old link to the new one.
+ * On mobile the menu is a hamburger that closes on navigation, so it simply switches.
+ */
+@media (min-width: 1024px) {
+    :root[data-vt="nav"] .nav-indicator {
+        view-transition-name: nav-indicator;
+    }
+}
+
+:root[data-vt="nav"]::view-transition-group(nav-indicator) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    /* Above the header layer */
+    z-index: 3;
+}
+
 /* Respect the "Reduce motion" system setting */
 @media (prefers-reduced-motion: reduce) {
     :root[data-vt="nav"]::view-transition-group(*),

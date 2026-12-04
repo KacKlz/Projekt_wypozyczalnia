@@ -357,8 +357,8 @@
     color: var(--color-fg);
 }
 
-.nav-link.active::after {
-    content: "";
+/* Underline of the active link (rendered in Header.jsx). Slides between links during page transitions */
+.nav-indicator {
     position: absolute;
     left: 0;
     bottom: 0.4rem;

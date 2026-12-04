@@ -97,7 +97,13 @@ function Header({ user, onLogout }) {
             >
                 {visibleNavItems.map((item) => (
                     <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
-                        {item.label}
+                        {({ isActive }) => (
+                            <>
+                                {item.label}
+                                {/* Real element (not ::after), so page transitions can slide it between links */}
+                                {isActive && <span className="nav-indicator" aria-hidden="true" />}
+                            </>
+                        )}
                     </NavLink>
                 ))}
             </nav>

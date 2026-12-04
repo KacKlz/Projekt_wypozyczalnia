@@ -101,7 +101,7 @@
         padding: 0.35rem 0;
     }
 
-    .nav-link.active::after {
+    .nav-indicator {
         bottom: -4px;
     }
 }
