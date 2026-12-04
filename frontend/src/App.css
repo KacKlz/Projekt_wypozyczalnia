@@ -37,6 +37,17 @@
     flex-direction: column;
 }
 
+/*
+ * Wrapper around the routed pages. It repeats the layout of .app (flex column),
+ * so pages behave exactly as before: e.g. .main-content { flex: 1 } on Login/Register
+ * still fills the height and centers the form.
+ */
+.page-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
 .header-bar {
     position: sticky;
     top: 0;
