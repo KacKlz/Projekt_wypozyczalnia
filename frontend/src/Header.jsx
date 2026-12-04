@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import logoImage from './assets/CarLogo.png';
 import UserMenu from './layout/header/UserMenu';
@@ -18,6 +18,7 @@ function Header({ user, onLogout }) {
 
     const navRef = useRef(null);
     const toggleRef = useRef(null);
+    const indicatorRef = useRef(null);
 
     const closeNav = () => setOpenedAt(null);
     const toggleNav = () =>
@@ -59,6 +60,43 @@ function Header({ user, onLogout }) {
         }
     };
 
+    // Desktop: one sliding underline under the menu, moved to the active link.
+    // Moving one small element with a CSS transition is smooth in every browser (also Safari).
+    useLayoutEffect(() => {
+        const nav = navRef.current;
+        const indicator = indicatorRef.current;
+        if (!nav || !indicator) return;
+
+        const moveIndicator = () => {
+            const activeLink = nav.querySelector('.nav-link.active');
+
+            // Page outside the menu (e.g. Settings) - hide the underline
+            if (!activeLink) {
+                indicator.style.opacity = '0';
+                return;
+            }
+
+            indicator.style.opacity = '1';
+            indicator.style.width = `${activeLink.offsetWidth}px`;
+            indicator.style.transform = `translateX(${activeLink.offsetLeft}px)`;
+        };
+
+        moveIndicator();
+
+        // Recalculate when the menu size changes (window resize, fonts loaded, links shown/hidden)
+        const observer = new ResizeObserver(moveIndicator);
+        observer.observe(nav);
+
+        // Turn on the sliding transition only after the first position is set,
+        // so the underline doesn't slide in from the left on page load
+        const frame = requestAnimationFrame(() => indicator.classList.add('is-ready'));
+
+        return () => {
+            observer.disconnect();
+            cancelAnimationFrame(frame);
+        };
+    }, [pathname, user]);
+
     // Links visible for the current user, in menu order (see navigation/navItems.js)
     const visibleNavItems = NAV_ITEMS.filter((item) => isNavItemVisible(item, user));
 
@@ -97,15 +135,12 @@ function Header({ user, onLogout }) {
             >
                 {visibleNavItems.map((item) => (
                     <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
-                        {({ isActive }) => (
-                            <>
-                                {item.label}
-                                {/* Real element (not ::after), so page transitions can slide it between links */}
-                                {isActive && <span className="nav-indicator" aria-hidden="true" />}
-                            </>
-                        )}
+                        {item.label}
                     </NavLink>
                 ))}
+
+                {/* Sliding underline (desktop), positioned by the effect above */}
+                <span ref={indicatorRef} className="nav-indicator" aria-hidden="true" />
             </nav>
 
             {user && (
