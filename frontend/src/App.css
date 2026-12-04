@@ -3,6 +3,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./styles/theme/tokens.css";
 @import "./styles/theme/theme-transition.css";
+@import "./styles/navigation/page-transition.css";
 
 /*
  * All colors below come from design tokens (styles/theme/tokens.css).

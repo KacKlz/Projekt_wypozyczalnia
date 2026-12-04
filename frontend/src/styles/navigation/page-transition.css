@@ -1,0 +1,79 @@
+/*
+ * Page navigation animation (View Transitions API).
+ * Started by RouteTransitions.jsx, which sets data-vt="nav" and data-nav-dir on <html>.
+ *
+ * The names below exist ONLY during a navigation transition. With permanent names,
+ * the header and the page would be cut out of the theme switch animation.
+ */
+
+/* Header and page content become separate layers */
+:root[data-vt="nav"] .header-bar {
+    view-transition-name: site-header;
+    /* Snapshots can't blur what is under them - use the solid header color during the animation */
+    background: var(--color-header-solid);
+}
+
+:root[data-vt="nav"] .page-view {
+    view-transition-name: page;
+}
+
+/* Everything else (page background) switches instantly */
+:root[data-vt="nav"]::view-transition-old(root),
+:root[data-vt="nav"]::view-transition-new(root) {
+    animation: none;
+}
+
+/* Header stays still and above the moving content */
+:root[data-vt="nav"]::view-transition-group(site-header) {
+    animation: none;
+    z-index: 2;
+}
+
+:root[data-vt="nav"]::view-transition-old(site-header) {
+    display: none;
+}
+
+:root[data-vt="nav"]::view-transition-new(site-header) {
+    animation: none;
+}
+
+/* Page content: no size morphing between pages of different height */
+:root[data-vt="nav"]::view-transition-group(page) {
+    animation: none;
+}
+
+:root[data-vt="nav"]::view-transition-old(page),
+:root[data-vt="nav"]::view-transition-new(page) {
+    /* Default blending brightens overlapping snapshots */
+    mix-blend-mode: normal;
+}
+
+/* Fade (step 1 - direction-aware slide comes next) */
+:root[data-vt="nav"]::view-transition-old(page) {
+    animation: page-fade-out 150ms ease-in both;
+}
+
+:root[data-vt="nav"]::view-transition-new(page) {
+    animation: page-fade-in 200ms 50ms ease-out both;
+}
+
+@keyframes page-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes page-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Respect the "Reduce motion" system setting */
+@media (prefers-reduced-motion: reduce) {
+    :root[data-vt="nav"]::view-transition-group(*),
+    :root[data-vt="nav"]::view-transition-old(*),
+    :root[data-vt="nav"]::view-transition-new(*) {
+        animation: none !important;
+    }
+}
