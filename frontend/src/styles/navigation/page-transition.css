@@ -52,7 +52,7 @@
  * Direction-aware slide.
  * forward: old page leaves to the left, new page comes in from the right.
  * back:    mirrored.
- * fade:    pages outside the menu (Settings, My bookings...).
+ * fade:    unknown routes (all known pages slide, see navigation/navItems.js).
  */
 :root[data-vt="nav"] {
     --nav-shift: 32px;

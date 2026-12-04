@@ -34,9 +34,12 @@ export function startTypedTransition(kind, update, attrs = {}) {
 
     const transition = document.startViewTransition(update);
 
-    transition.finished.finally(() => {
+    // then(cleanup, cleanup) instead of finally(): finally() returns a new promise that would
+    // re-throw an error from the update callback as "Uncaught (in promise)"
+    const cleanup = () => {
         if (id === currentId) clearAttributes(root);
-    });
+    };
+    transition.finished.then(cleanup, cleanup);
 
     return transition;
 }

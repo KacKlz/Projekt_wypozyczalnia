@@ -76,9 +76,23 @@ function Header({ user, onLogout }) {
                 return;
             }
 
-            indicator.style.opacity = '1';
+            // Hidden before (first load, back from Settings, links changed after login):
+            // jump straight under the link and only fade in, instead of sliding in from the side
+            const wasHidden = indicator.style.opacity !== '1';
+            if (wasHidden) {
+                indicator.classList.remove('is-ready');
+            }
+
             indicator.style.width = `${activeLink.offsetWidth}px`;
             indicator.style.transform = `translateX(${activeLink.offsetLeft}px)`;
+
+            if (wasHidden) {
+                // Make the browser apply the new position before transitions are turned back on
+                indicator.getBoundingClientRect();
+                indicator.classList.add('is-ready');
+            }
+
+            indicator.style.opacity = '1';
         };
 
         moveIndicator();
@@ -87,14 +101,7 @@ function Header({ user, onLogout }) {
         const observer = new ResizeObserver(moveIndicator);
         observer.observe(nav);
 
-        // Turn on the sliding transition only after the first position is set,
-        // so the underline doesn't slide in from the left on page load
-        const frame = requestAnimationFrame(() => indicator.classList.add('is-ready'));
-
-        return () => {
-            observer.disconnect();
-            cancelAnimationFrame(frame);
-        };
+        return () => observer.disconnect();
     }, [pathname, user]);
 
     // Links visible for the current user, in menu order (see navigation/navItems.js)

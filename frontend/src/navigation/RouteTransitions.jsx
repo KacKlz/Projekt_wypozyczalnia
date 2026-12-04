@@ -69,7 +69,8 @@ function RouteTransitions({ children }) {
         }
     }, [shownLocation.pathname, navigationType]);
 
-    // Everything inside (Header, NavLink "active", App routes) sees shownLocation via useLocation()
+    // Everything inside (Header, NavLink "active", App routes) sees shownLocation via useLocation().
+    // Note: inside this tree useNavigationType() always returns "POP" - read it here, not in pages.
     return (
         <Routes location={shownLocation}>
             <Route path="*" element={children} />

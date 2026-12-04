@@ -61,7 +61,6 @@ function App() {
             {/* Page content below the header. Page transitions animate this wrapper,
                 while the header stays still (see styles/navigation/page-transition.css) */}
             <div className="page-view">
-
                 <Routes>
                     {/* Home */}
                     <Route
