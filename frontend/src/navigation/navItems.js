@@ -20,9 +20,15 @@ export function isNavItemVisible(item, user) {
     return true;
 }
 
-// Position of a path in the menu order, or -1 for pages outside the menu (Settings, My bookings...)
+// Pages outside the main menu, treated as being "to the right of it" (user menu order),
+// so going there slides forward and coming back slides back
+const EXTRA_PAGE_ORDER = ['/my-bookings', '/settings'];
+
+const PAGE_ORDER = [...NAV_ITEMS.map((item) => item.to), ...EXTRA_PAGE_ORDER];
+
+// Position of a path in the page order, or -1 for unknown pages
 function getNavIndex(pathname) {
-    return NAV_ITEMS.findIndex((item) => item.to === pathname);
+    return PAGE_ORDER.indexOf(pathname);
 }
 
 // Slide direction for page transitions:
