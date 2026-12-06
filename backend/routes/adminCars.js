@@ -98,6 +98,41 @@ router.put("/:id", async (req, res) => {
     }
 });
 
+// PATCH /api/admin/cars/:id/featured
+// Shows or hides the car in the "Featured cars" section on the home page
+router.patch("/:id/featured", async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(404).json({
+                message: "Car not found"
+            });
+        }
+
+        if (!req.body || typeof req.body.is_featured !== "boolean") {
+            return res.status(400).json({
+                message: "Invalid car data"
+            });
+        }
+
+        const car = await Car.findByIdAndUpdate(
+            req.params.id,
+            { $set: { is_featured: req.body.is_featured } },
+            { returnDocument: "after" }
+        );
+
+        if (!car) {
+            return res.status(404).json({
+                message: "Car not found"
+            });
+        }
+
+        return res.json(car);
+
+    } catch (error) {
+        return sendCarError(res, error, "Error updating featured car:");
+    }
+});
+
 // DELETE /api/admin/cars/:id
 router.delete("/:id", async (req, res) => {
     try {
