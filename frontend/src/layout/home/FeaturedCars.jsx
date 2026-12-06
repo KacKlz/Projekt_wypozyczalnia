@@ -56,7 +56,8 @@ function FeaturedCars() {
     }
 
     return (
-        <section className="mx-auto w-full max-w-6xl px-6 pb-16">
+        // Same column and side padding as the header (--content-width), so the edges line up
+        <section className="mx-auto w-full max-w-(--content-width) px-4 pb-16 md:px-6 lg:px-10">
             <h2 className="mb-6 text-2xl font-bold text-fg">Featured cars</h2>
 
             {notice && (
