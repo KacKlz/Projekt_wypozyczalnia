@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import AdminCarForm from './AdminCarForm';
 import AdminCarsTable from './AdminCarsTable';
+import AdminFeaturedSection from './AdminFeaturedSection';
 
 function AdminPanel() {
     const [cars, setCars] = useState([]);
@@ -101,6 +102,29 @@ function AdminPanel() {
         }
     };
 
+    // Show or hide a car in the "Featured cars" section on the home page
+    const handleToggleFeatured = async (car) => {
+        setMessage(null);
+
+        try {
+            const response = await fetch(`/api/admin/cars/${car._id}/featured`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ is_featured: !car.is_featured })
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                setMessage({ type: 'error', text: data.message });
+                return;
+            }
+
+            setCars((currentCars) => currentCars.map((item) => (item._id === data._id ? data : item)));
+        } catch {
+            setMessage({ type: 'error', text: 'No connection to the server!' });
+        }
+    };
+
     return (
         <main className="flex-1 w-full max-w-[1280px] !mx-auto !px-4 sm:!px-8 !pt-10 !pb-16">
             <div className="!mb-7">
@@ -124,11 +148,18 @@ function AdminPanel() {
             {isLoading ? (
                 <p className="!py-8 text-center text-fg-muted">Loading cars...</p>
             ) : (
-                <AdminCarsTable
-                    cars={cars}
-                    onEdit={handleEdit}
-                    onRemove={handleRemove}
-                />
+                <>
+                    <AdminFeaturedSection
+                        cars={cars}
+                        onToggleCar={handleToggleFeatured}
+                    />
+
+                    <AdminCarsTable
+                        cars={cars}
+                        onEdit={handleEdit}
+                        onRemove={handleRemove}
+                    />
+                </>
             )}
         </main>
     );
