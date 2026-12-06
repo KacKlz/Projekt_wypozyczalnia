@@ -106,21 +106,31 @@ function AdminPanel() {
     const handleToggleFeatured = async (car) => {
         setMessage(null);
 
+        const isFeatured = !car.is_featured;
+
+        // Sets the checkbox of this car, without waiting for the server
+        const setFeatured = (value) => {
+            setCars((currentCars) => currentCars.map((item) => (
+                item._id === car._id ? { ...item, is_featured: value } : item
+            )));
+        };
+
+        setFeatured(isFeatured);
+
         try {
             const response = await fetch(`/api/admin/cars/${car._id}/featured`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ is_featured: !car.is_featured })
+                body: JSON.stringify({ is_featured: isFeatured })
             });
             const data = await response.json();
 
             if (!response.ok) {
+                setFeatured(car.is_featured);
                 setMessage({ type: 'error', text: data.message });
-                return;
             }
-
-            setCars((currentCars) => currentCars.map((item) => (item._id === data._id ? data : item)));
         } catch {
+            setFeatured(car.is_featured);
             setMessage({ type: 'error', text: 'No connection to the server!' });
         }
     };
