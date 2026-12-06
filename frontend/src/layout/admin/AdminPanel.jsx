@@ -149,15 +149,15 @@ function AdminPanel() {
                 <p className="!py-8 text-center text-fg-muted">Loading cars...</p>
             ) : (
                 <>
-                    <AdminFeaturedSection
-                        cars={cars}
-                        onToggleCar={handleToggleFeatured}
-                    />
-
                     <AdminCarsTable
                         cars={cars}
                         onEdit={handleEdit}
                         onRemove={handleRemove}
+                    />
+
+                    <AdminFeaturedSection
+                        cars={cars}
+                        onToggleCar={handleToggleFeatured}
                     />
                 </>
             )}

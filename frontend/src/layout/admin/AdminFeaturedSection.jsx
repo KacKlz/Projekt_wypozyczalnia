@@ -47,7 +47,7 @@ function AdminFeaturedSection({ cars, onToggleCar }) {
     const featuredCount = cars.filter((car) => car.is_featured).length;
 
     return (
-        <section className="!mb-8 !p-7 bg-surface border border-line rounded-xl shadow-card">
+        <section className="!mt-8 !p-7bg-surface border border-line rounded-xl shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-4 !mb-5">
                 <div>
                     <h3 className="!mb-1 text-[1.15rem] font-bold text-fg">Featured cars on the home page</h3>
