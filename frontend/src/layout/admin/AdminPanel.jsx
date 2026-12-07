@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import AdminCarForm from './AdminCarForm';
 import AdminCarsTable from './AdminCarsTable';
+import AdminFeaturedSection from './AdminFeaturedSection';
 
 function AdminPanel() {
     const [cars, setCars] = useState([]);
@@ -101,8 +102,42 @@ function AdminPanel() {
         }
     };
 
+    // Show or hide a car in the "Featured cars" section on the home page
+    const handleToggleFeatured = async (car) => {
+        setMessage(null);
+
+        const isFeatured = !car.is_featured;
+
+        // Sets the checkbox of this car, without waiting for the server
+        const setFeatured = (value) => {
+            setCars((currentCars) => currentCars.map((item) => (
+                item._id === car._id ? { ...item, is_featured: value } : item
+            )));
+        };
+
+        setFeatured(isFeatured);
+
+        try {
+            const response = await fetch(`/api/admin/cars/${car._id}/featured`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ is_featured: isFeatured })
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                setFeatured(car.is_featured);
+                setMessage({ type: 'error', text: data.message });
+            }
+        } catch {
+            setFeatured(car.is_featured);
+            setMessage({ type: 'error', text: 'No connection to the server!' });
+        }
+    };
+
     return (
-        <main className="flex-1 w-full max-w-[1280px] !mx-auto !px-4 sm:!px-8 !pt-10 !pb-16">
+        // Same column and side padding as the header (--content-width), so the edges line up
+        <main className="flex-1 w-full max-w-(--content-width) !mx-auto !px-4 md:!px-6 lg:!px-10 !pt-10 !pb-16">
             <div className="!mb-7">
                 <h2 className="!mb-2 text-[1.75rem] font-bold text-fg">Admin panel</h2>
                 <p className="text-[0.95rem] text-fg-muted">Add, edit and remove cars from the fleet</p>
@@ -124,11 +159,18 @@ function AdminPanel() {
             {isLoading ? (
                 <p className="!py-8 text-center text-fg-muted">Loading cars...</p>
             ) : (
-                <AdminCarsTable
-                    cars={cars}
-                    onEdit={handleEdit}
-                    onRemove={handleRemove}
-                />
+                <>
+                    <AdminCarsTable
+                        cars={cars}
+                        onEdit={handleEdit}
+                        onRemove={handleRemove}
+                    />
+
+                    <AdminFeaturedSection
+                        cars={cars}
+                        onToggleCar={handleToggleFeatured}
+                    />
+                </>
             )}
         </main>
     );

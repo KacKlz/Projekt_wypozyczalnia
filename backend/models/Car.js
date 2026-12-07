@@ -47,6 +47,12 @@ const carSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0
+    },
+
+    // Shown in the "Featured cars" section on the home page
+    is_featured: {
+        type: Boolean,
+        default: false
     }
 }, {
     // Existing documents have no "__v" field, so new ones should not get it either
