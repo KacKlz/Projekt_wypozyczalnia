@@ -5,6 +5,21 @@ const authMiddleware = require("../middleware/auth");
 
 const router = express.Router();
 
+function escapeRegex(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function findVehicleByCarName(carName) {
+    if (!carName || typeof carName !== "string") return null;
+    const words = carName.trim().split(/\s+/);
+    if (words.length < 2) return null;
+
+    return Vehicle.findOne({
+        make: new RegExp(`^${escapeRegex(words[0])}$`, "i"),
+        model: new RegExp(`^${escapeRegex(words.slice(1).join(" "))}$`, "i")
+    });
+}
+
 // Helper to format a booking - returns actual database values or null if missing
 function formatBooking(doc) {
     if (!doc) return null;
@@ -19,21 +34,27 @@ function formatBooking(doc) {
 
     const vehicle = doc.vehicleId && typeof doc.vehicleId === "object" ? doc.vehicleId : null;
 
-    const carName = doc.carName || (vehicle ? `${vehicle.make} ${vehicle.model}` : null);
-    const dailyRate = doc.dailyRate || (vehicle && vehicle.daily_rate ? `${vehicle.daily_rate} PLN` : null);
+    const vehicleName = vehicle
+        ? [vehicle.make, vehicle.model].filter(Boolean).join(" ").trim()
+        : "";
+    const carName = vehicleName || doc.carName || null;
+    const category = vehicle?.fuel_type || doc.category || null;
+    const dailyRate = vehicle && vehicle.daily_rate != null
+        ? `${vehicle.daily_rate} PLN`
+        : (doc.dailyRate || null);
 
     const vehicleSpecs = vehicle
         ? [
               vehicle.fuel_type || null,
               vehicle.doors ? `${vehicle.doors} doors` : null,
-              vehicle.avg_fuel_consumption ? `${vehicle.avg_fuel_consumption} L/100km` : null,
-              vehicle.mileage ? `${vehicle.mileage.toLocaleString()} km` : null
+              vehicle.avg_fuel_consumption != null ? `${vehicle.avg_fuel_consumption} L/100km` : null,
+              vehicle.mileage != null ? `${vehicle.mileage.toLocaleString()} km` : null
           ].filter(Boolean)
         : null;
 
-    const specs = Array.isArray(doc.specs) && doc.specs.length > 0
-        ? doc.specs
-        : (vehicleSpecs && vehicleSpecs.length > 0 ? vehicleSpecs : null);
+    const specs = vehicleSpecs && vehicleSpecs.length > 0
+        ? vehicleSpecs
+        : (Array.isArray(doc.specs) && doc.specs.length > 0 ? doc.specs : null);
 
     const hasDetails = doc.details && (
         doc.details.insurance ||
@@ -49,7 +70,7 @@ function formatBooking(doc) {
         vehicleId: vehicle ? vehicle._id : (doc.vehicleId || null),
         createdAt: formattedCreated,
         carName,
-        category: doc.category || (vehicle?.fuel_type || null),
+        category,
         plate: doc.plate || null,
         image: doc.image || null,
         status: doc.status || null,
@@ -72,7 +93,7 @@ function formatBooking(doc) {
             ? {
                   insurance: doc.details.insurance || null,
                   deposit: doc.details.deposit || null,
-                  mileage: doc.details.mileage || (vehicle?.mileage ? `${vehicle.mileage.toLocaleString()} km` : null),
+                  mileage: (vehicle?.mileage != null ? `${vehicle.mileage.toLocaleString()} km` : null) || doc.details.mileage || null,
                   extras: Array.isArray(doc.details.extras) && doc.details.extras.length > 0 ? doc.details.extras : null,
                   support: doc.details.support || null
               }
@@ -91,6 +112,39 @@ router.get("/my", authMiddleware, async (req, res) => {
         if (!bookings || bookings.length === 0) {
             return res.json(null);
         }
+
+        // Resolve missing vehicleId links from the cars collection and sync active bookings with vehicle.is_rented
+        await Promise.all(
+            bookings.map(async (booking) => {
+                let vehicle =
+                    booking.vehicleId && typeof booking.vehicleId === "object"
+                        ? booking.vehicleId
+                        : null;
+                let dirty = false;
+
+                if (!vehicle && booking.carName) {
+                    const matchedVehicle = await findVehicleByCarName(booking.carName);
+                    if (matchedVehicle) {
+                        booking.vehicleId = matchedVehicle;
+                        vehicle = matchedVehicle;
+                        dirty = true;
+                    }
+                }
+
+                if (booking.status === "active" && vehicle && vehicle.is_rented === false) {
+                    booking.status = "completed";
+                    booking.statusLabel = "Completed";
+                    if (!booking.paymentStatus || booking.paymentStatus === "Paid Online") {
+                        booking.paymentStatus = "Settled & Invoiced";
+                    }
+                    dirty = true;
+                }
+
+                if (dirty) {
+                    await booking.save();
+                }
+            })
+        );
 
         return res.json(bookings.map(formatBooking));
     } catch (error) {
@@ -148,6 +202,8 @@ router.patch("/:id/cancel", authMiddleware, async (req, res) => {
         } catch (vehicleErr) {
             console.warn("Nie udalo sie zwolnic pojazdu przy anulowaniu:", vehicleErr);
         }
+
+        await booking.populate("vehicleId");
 
         return res.json({
             message: "Rezerwacja zostala anulowana",
@@ -210,6 +266,8 @@ router.patch("/:id/return", authMiddleware, async (req, res) => {
         } catch (vehicleErr) {
             console.warn("Nie udalo sie zaktualizowac statusu pojazdu:", vehicleErr);
         }
+
+        await booking.populate("vehicleId");
 
         return res.json({
             message: "Pojazd zostal pomyslnie zwrocony. Wypozyczenie zakonczone.",
