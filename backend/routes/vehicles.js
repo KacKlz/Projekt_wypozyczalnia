@@ -3,6 +3,10 @@ const mongoose = require("mongoose");
 const Vehicle = require("../models/Vehicle");
 const Booking = require("../models/Booking");
 const authMiddleware = require("../middleware/auth");
+<<<<<<< HEAD
+=======
+const CarImage = require("../models/CarImage");
+>>>>>>> 788bf91 (Add vehicle images and fleet filtering)
 
 const router = express.Router();
 
@@ -30,7 +34,22 @@ router.get("/", async (req, res) => {
         }
 
         const vehicles = await Vehicle.find(filter).sort(sortOption);
-        res.json(vehicles);
+
+        const vehiclesWithImages = await Promise.all(
+        vehicles.map(async (vehicle) => {
+            const mainImage = await CarImage.findOne({
+            vehicle_id: vehicle._id,
+            is_main: true,
+            });
+
+            return {
+            ...vehicle.toObject(),
+            image_url: mainImage?.image_url || "",
+            };
+        })
+        );
+
+        res.json(vehiclesWithImages);
     } catch (error) {
         console.error("Blad pobierania pojazdow:", error);
         res.status(500).json({ message: "Nie udalo sie pobrac listy pojazdow" });

@@ -4,6 +4,11 @@ const vehicleSchema = new mongoose.Schema(
     {
         make: { type: String, required: true, trim: true },
         model: { type: String, required: true, trim: true },
+        generation: { type: String, trim: true },
+        year: { type: Number },
+        body_type: { type: String, trim: true },
+        transmission: { type: String, enum: ["Manual", "Automatic"] },
+        image_url: { type: String, trim: true, default: "" },
         mileage: { type: Number },
         daily_rate: { type: Number, required: true },
         doors: { type: Number },

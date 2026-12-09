@@ -2,15 +2,74 @@ import { useEffect, useMemo, useState } from 'react';
 
 const API_URL = 'http://localhost:3001/api/vehicles';
 const ITEMS_PER_PAGE = 6;
+const BODY_TYPES = ['Hatchback', 'Sedan', 'Liftback'];
+const PICKUP_LOCATIONS = [
+    'Any',
+    'Warsaw',
+    'Krakow',
+    'Gdansk',
+    'Wroclaw',
+];
+const CITY_DISTRICTS = {
+    Warsaw: ['City Center', 'Chopin Airport'],
+    Krakow: ['City Center', 'Balice Airport'],
+    Gdansk: ['City Center', 'Lech Walesa Airport'],
+    Wroclaw: ['City Center', 'Strachowice Airport'],
+};
 
 function Fleet() {
     const [sortBy, setSortBy] = useState('price-asc');
+    const [searchQuery, setSearchQuery] = useState('');
     const [vehicles, setVehicles] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [bookingError, setBookingError] = useState('');
     const [bookingId, setBookingId] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
+
+    // Stan wyszukiwarki w sekcji hero (miasto + rejon + daty)
+    const [pickupLocation, setPickupLocation] = useState(PICKUP_LOCATIONS[0]);
+    const [pickupDistrict, setPickupDistrict] = useState('');
+    const [pickupDate, setPickupDate] = useState('');
+    const [returnDate, setReturnDate] = useState('');
+    const [searchError, setSearchError] = useState('');
+    const [activeBookingSearch, setActiveBookingSearch] = useState(null);
+
+    // Stan roboczy (to, co użytkownik aktualnie ustawia w panelu)
+    const [draftBodyTypes, setDraftBodyTypes] = useState([]);
+    const [draftDoors, setDraftDoors] = useState('');
+    const [draftTransmission, setDraftTransmission] = useState('');
+    const [draftFuelType, setDraftFuelType] = useState('');
+    const [draftMaxPrice, setDraftMaxPrice] = useState(500);
+
+    // Stan zatwierdzony (aktywny po kliknięciu "Apply filters")
+    const [appliedFilters, setAppliedFilters] = useState({
+        bodyTypes: [],
+        doors: '',
+        transmission: '',
+        fuelType: '',
+        maxPrice: 500,
+    });
+
+    const todayISO = useMemo(() => new Date().toISOString().split('T')[0], []);
+    const availableDistricts = CITY_DISTRICTS[pickupLocation] || [];
+
+    // Unikalne liczby drzwi występujące aktualnie w bazie (posortowane rosnąco)
+    const availableDoors = useMemo(() => {
+        const uniqueDoors = new Set(
+            vehicles
+                .map((v) => Number(v.doors))
+                .filter((doors) => Number.isFinite(doors) && doors > 0)
+        );
+        return [...uniqueDoors].sort((a, b) => a - b);
+    }, [vehicles]);
+
+    // Wyliczamy maksymalną cenę na podstawie pobranych aut (domyślnie min. 500)
+    const highestVehiclePrice = useMemo(() => {
+        if (vehicles.length === 0) return 500;
+        const max = Math.max(...vehicles.map((v) => Number(v.daily_rate) || 0));
+        return Math.max(100, Math.ceil(max / 50) * 50);
+    }, [vehicles]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -28,6 +87,13 @@ function Fleet() {
                 const list = Array.isArray(data) ? data : [];
                 setVehicles(list);
                 setCurrentPage(1);
+
+                if (list.length > 0) {
+                    const max = Math.max(...list.map((v) => Number(v.daily_rate) || 0));
+                    const roundedMax = Math.max(100, Math.ceil(max / 50) * 50);
+                    setDraftMaxPrice(roundedMax);
+                    setAppliedFilters((prev) => ({ ...prev, maxPrice: roundedMax }));
+                }
             } catch (err) {
                 if (err.name !== 'AbortError') {
                     setError('Could not load vehicles from the server.');
@@ -40,6 +106,38 @@ function Fleet() {
         fetchVehicles();
         return () => controller.abort();
     }, []);
+
+    const handleCityChange = (e) => {
+        const nextCity = e.target.value;
+        setPickupLocation(nextCity);
+        setPickupDistrict('');
+    };
+
+    const handleHeroSearch = (e) => {
+        e.preventDefault();
+        setSearchError('');
+
+        if (pickupDate && returnDate && returnDate < pickupDate) {
+            setSearchError('Return date cannot be earlier than pickup date.');
+            return;
+        }
+
+        let rentalDays = null;
+        if (pickupDate && returnDate) {
+            const diffMs = new Date(returnDate) - new Date(pickupDate);
+            rentalDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+        }
+
+        setActiveBookingSearch({
+            location: pickupLocation,
+            district: pickupDistrict,
+            pickupDate,
+            returnDate,
+            rentalDays,
+        });
+        setCurrentPage(1);
+        document.getElementById('fleet-section')?.scrollIntoView({ behavior: 'smooth' });
+    };
 
     const handleBookVehicle = async (vehicle) => {
         const vehicleId = vehicle._id ?? vehicle.id;
@@ -85,9 +183,99 @@ function Fleet() {
             setBookingId(null);
         }
     };
-    
+
+    const handleBodyTypeToggle = (type) => {
+        setDraftBodyTypes((prev) =>
+            prev.includes(type)
+                ? prev.filter((item) => item !== type)
+                : [...prev, type]
+        );
+    };
+
+    const handleApplyFilters = (e) => {
+        e.preventDefault();
+        setAppliedFilters({
+            bodyTypes: draftBodyTypes,
+            doors: draftDoors,
+            transmission: draftTransmission,
+            fuelType: draftFuelType,
+            maxPrice: draftMaxPrice,
+        });
+        setCurrentPage(1);
+    };
+
+    const handleResetFilters = () => {
+        setDraftBodyTypes([]);
+        setDraftDoors('');
+        setDraftTransmission('');
+        setDraftFuelType('');
+        setDraftMaxPrice(highestVehiclePrice);
+        setAppliedFilters({
+            bodyTypes: [],
+            doors: '',
+            transmission: '',
+            fuelType: '',
+            maxPrice: highestVehiclePrice,
+        });
+        setActiveBookingSearch(null);
+        setCurrentPage(1);
+    };
+
+    const filteredVehicles = useMemo(() => {
+        const normalizedQuery = searchQuery.trim().toLowerCase();
+
+        return vehicles.filter((vehicle) => {
+            const availabilityMatch =
+                !activeBookingSearch || !Boolean(vehicle.is_rented);
+
+            const searchableText = [
+                vehicle.make,
+                vehicle.model,
+                vehicle.generation,
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+
+            const searchMatch =
+                !normalizedQuery || searchableText.includes(normalizedQuery);
+
+            const bodyTypeMatch =
+                appliedFilters.bodyTypes.length === 0 ||
+                appliedFilters.bodyTypes.some(
+                    (type) => type.toLowerCase() === String(vehicle.body_type || '').toLowerCase()
+                );
+
+            const doorsMatch =
+                !appliedFilters.doors ||
+                Number(vehicle.doors) === Number(appliedFilters.doors);
+
+            const transmissionMatch =
+                !appliedFilters.transmission ||
+                String(vehicle.transmission || '').toLowerCase() ===
+                    appliedFilters.transmission.toLowerCase();
+
+            const fuelTypeMatch =
+                !appliedFilters.fuelType ||
+                String(vehicle.fuel_type || '').toLowerCase() ===
+                    appliedFilters.fuelType.toLowerCase();
+
+            const priceMatch = Number(vehicle.daily_rate) <= appliedFilters.maxPrice;
+
+            return (
+                availabilityMatch &&
+                searchMatch &&
+                bodyTypeMatch &&
+                doorsMatch &&
+                transmissionMatch &&
+                fuelTypeMatch &&
+                priceMatch
+            );
+        });
+    }, [vehicles, searchQuery, appliedFilters, activeBookingSearch]);
+
     const sortedVehicles = useMemo(() => {
-        return [...vehicles].sort((a, b) => {
+        return [...filteredVehicles].sort((a, b) => {
             if (sortBy === 'price-asc') {
                 return Number(a.daily_rate) - Number(b.daily_rate);
             }
@@ -101,7 +289,7 @@ function Fleet() {
             }
             return 0;
         });
-    }, [vehicles, sortBy]);
+    }, [filteredVehicles, sortBy]);
 
     const totalPages = Math.max(1, Math.ceil(sortedVehicles.length / ITEMS_PER_PAGE));
     const safePage = Math.min(currentPage, totalPages);
@@ -159,9 +347,125 @@ function Fleet() {
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#111827] p-6 text-sm text-slate-400 shadow-xl">
-                    There will be search section
-                </div>
+                {/* Formularz wyszukiwania pojazdu na wzór projektu */}
+                <form
+                    onSubmit={handleHeroSearch}
+                    className="rounded-2xl border border-line bg-surface-alt p-6 shadow-xl sm:p-7"
+                >
+                    <h2 className="mb-5 text-xl font-bold text-fg">
+                        Find a car
+                    </h2>
+
+                    <div>
+                        <div>
+                            <label
+                                htmlFor="pickup-location"
+                                className="mb-2 block text-xs font-semibold text-fg-secondary"
+                            >
+                                Select city
+                            </label>
+                            <select
+                                id="pickup-location"
+                                value={pickupLocation}
+                                onChange={handleCityChange}
+                                className="w-full cursor-pointer rounded-xl border border-line-emphasis bg-field px-3.5 py-2.5 text-sm text-fg outline-none transition focus:border-primary"
+                            >
+                                {PICKUP_LOCATIONS.map((loc) => (
+                                    <option key={loc} value={loc}>
+                                        {loc}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/* Płynnie rozwijane pole wyboru rejonu */}
+                        <div
+                            className={`grid transition-all duration-300 ease-out ${
+                                availableDistricts.length > 0
+                                    ? 'mt-4 grid-rows-[1fr] opacity-100'
+                                    : 'pointer-events-none mt-0 grid-rows-[0fr] opacity-0'
+                            }`}
+                        >
+                            <div className="overflow-hidden">
+                                <label
+                                    htmlFor="pickup-district"
+                                    className="mb-2 block text-xs font-semibold text-fg-secondary"
+                                >
+                                    Select district
+                                </label>
+                                <select
+                                    id="pickup-district"
+                                    value={pickupDistrict}
+                                    onChange={(e) => setPickupDistrict(e.target.value)}
+                                    disabled={availableDistricts.length === 0}
+                                    className="w-full cursor-pointer rounded-xl border border-line-emphasis bg-field px-3.5 py-2.5 text-sm text-fg outline-none transition focus:border-primary"
+                                >
+                                    <option value="">Any</option>
+                                    {availableDistricts.map((district) => (
+                                        <option key={district} value={district}>
+                                            {district}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    htmlFor="pickup-date"
+                                    className="mb-2 block text-xs font-semibold text-fg-secondary"
+                                >
+                                    Pickup date
+                                </label>
+                                <input
+                                    id="pickup-date"
+                                    type="date"
+                                    min={todayISO}
+                                    value={pickupDate}
+                                    onChange={(e) => {
+                                        const nextPickup = e.target.value;
+                                        setPickupDate(nextPickup);
+                                        if (returnDate && nextPickup && returnDate < nextPickup) {
+                                            setReturnDate(nextPickup);
+                                        }
+                                    }}
+                                    className="w-full rounded-xl border border-line-emphasis bg-field px-3.5 py-2.5 text-sm text-fg outline-none transition focus:border-primary"
+                                />
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="return-date"
+                                    className="mb-2 block text-xs font-semibold text-fg-secondary"
+                                >
+                                    Return date
+                                </label>
+                                <input
+                                    id="return-date"
+                                    type="date"
+                                    min={pickupDate || todayISO}
+                                    value={returnDate}
+                                    onChange={(e) => setReturnDate(e.target.value)}
+                                    className="w-full rounded-xl border border-line-emphasis bg-field px-3.5 py-2.5 text-sm text-fg outline-none transition focus:border-primary"
+                                />
+                            </div>
+                        </div>
+
+                        {searchError && (
+                            <p className="mt-3 text-xs font-medium text-danger-fg">
+                                {searchError}
+                            </p>
+                        )}
+
+                        <button
+                            type="submit"
+                            className="mt-5 w-full cursor-pointer rounded-xl bg-primary py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
+                        >
+                            Search available cars
+                        </button>
+                    </div>
+                </form>
             </section>
 
             <section id="fleet-section" className="pt-4">
@@ -172,40 +476,232 @@ function Fleet() {
                     </p>
                 </div>
 
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#111827] px-5 py-3.5">
-                    <span className="text-sm font-medium text-slate-300">
-                        {loading
-                            ? 'Loading vehicles...'
-                            : `Found ${sortedVehicles.length} vehicles`}
-                    </span>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface-alt px-5 py-3.5">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-medium text-fg-secondary">
+                            {loading
+                                ? 'Loading vehicles...'
+                                : `Found ${sortedVehicles.length} vehicles`}
+                        </span>
 
-                    <div className="flex items-center gap-2.5">
-                        <label
-                            htmlFor="fleet-sort-select"
-                            className="text-xs font-medium text-slate-400"
-                        >
-                            Sort by
-                        </label>
-                        <select
-                            id="fleet-sort-select"
-                            value={sortBy}
-                            onChange={(e) => {
-                                setSortBy(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            className="rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-1.5 text-sm text-white outline-none transition focus:border-blue-500"
-                        >
-                            <option value="price-asc">Price: low to high</option>
-                            <option value="price-desc">Price: high to low</option>
-                            <option value="name-asc">Name: A to Z</option>
-                        </select>
+                        {activeBookingSearch && (
+                            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-fg">
+                                Available in {activeBookingSearch.location}
+                                {activeBookingSearch.district &&
+                                    ` · ${activeBookingSearch.district}`}
+                                {activeBookingSearch.rentalDays &&
+                                    ` · ${activeBookingSearch.rentalDays} ${
+                                        activeBookingSearch.rentalDays === 1 ? 'day' : 'days'
+                                    }`}
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveBookingSearch(null)}
+                                    className="cursor-pointer font-semibold text-link hover:underline"
+                                >
+                                    Show all
+                                </button>
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4">
+                        <div className="relative">
+                            <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                placeholder="Search make or model..."
+                                aria-label="Search vehicle by make or model"
+                                className="w-56 rounded-lg border border-line-emphasis bg-field px-3 py-1.5 pr-7 text-sm text-fg placeholder:text-fg-muted outline-none transition focus:border-primary sm:w-64"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchQuery('');
+                                        setCurrentPage(1);
+                                    }}
+                                    aria-label="Clear search"
+                                    className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-xs text-fg-muted hover:text-fg"
+                                >
+                                    ✕
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                            <label
+                                htmlFor="fleet-sort-select"
+                                className="text-xs font-medium text-fg-muted"
+                            >
+                                Sort by
+                            </label>
+                            <select
+                                id="fleet-sort-select"
+                                value={sortBy}
+                                onChange={(e) => {
+                                    setSortBy(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="rounded-lg border border-line-emphasis bg-field px-3 py-1.5 text-sm text-fg outline-none transition focus:border-primary"
+                            >
+                                <option value="price-asc">Price: low to high</option>
+                                <option value="price-desc">Price: high to low</option>
+                                <option value="name-asc">Name: A to Z</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_1fr]">
-                    <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 text-sm text-slate-400">
-                        There will be filters section
-                    </div>
+                    <form
+                        onSubmit={handleApplyFilters}
+                        className="rounded-2xl border border-line bg-surface-alt p-5"
+                    >
+                        <div className="mb-4 flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-fg">
+                                Filters
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="cursor-pointer text-xs font-medium text-fg-muted transition hover:text-fg"
+                            >
+                                Reset
+                            </button>
+                        </div>
+
+                        {/* Body type - Checkboxy */}
+                        <div className="mb-5">
+                            <p className="mb-2.5 text-sm font-medium text-fg">
+                                Body type
+                            </p>
+                            <div className="space-y-2">
+                                {BODY_TYPES.map((type) => (
+                                    <label
+                                        key={type}
+                                        className="flex cursor-pointer items-center gap-2.5 text-sm text-fg-secondary hover:text-fg"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={draftBodyTypes.includes(type)}
+                                            onChange={() => handleBodyTypeToggle(type)}
+                                            className="h-4 w-4 cursor-pointer rounded border-line-emphasis accent-primary"
+                                        />
+                                        {type}
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Doors - Lista rozwijana tylko z liczb drzwi obecnych w bazie */}
+                        <div className="mb-5">
+                            <label
+                                htmlFor="doors-filter"
+                                className="mb-2 block text-sm font-medium text-fg"
+                            >
+                                Doors
+                            </label>
+
+                            <select
+                                id="doors-filter"
+                                value={draftDoors}
+                                onChange={(e) => setDraftDoors(e.target.value)}
+                                className="w-full cursor-pointer rounded-lg border border-line-emphasis bg-field px-3 py-2 text-sm text-fg outline-none transition focus:border-primary"
+                            >
+                                <option value="">Any</option>
+                                {availableDoors.map((doorsCount) => (
+                                    <option key={doorsCount} value={doorsCount}>
+                                        {doorsCount} doors
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/* Transmission - Radio buttony */}
+                        <div className="mb-5">
+                            <p className="mb-2.5 text-sm font-medium text-fg">
+                                Transmission
+                            </p>
+                            <div className="space-y-2">
+                                {[
+                                    { label: 'Any', value: '' },
+                                    { label: 'Automatic', value: 'Automatic' },
+                                    { label: 'Manual', value: 'Manual' },
+                                ].map((option) => (
+                                    <label
+                                        key={option.label}
+                                        className="flex cursor-pointer items-center gap-2.5 text-sm text-fg-secondary hover:text-fg"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="transmission"
+                                            value={option.value}
+                                            checked={draftTransmission === option.value}
+                                            onChange={(e) => setDraftTransmission(e.target.value)}
+                                            className="h-4 w-4 cursor-pointer accent-primary"
+                                        />
+                                        {option.label}
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Fuel type - Select */}
+                        <div className="mb-5">
+                            <label
+                                htmlFor="fuel-filter"
+                                className="mb-2 block text-sm font-medium text-fg"
+                            >
+                                Fuel type
+                            </label>
+
+                            <select
+                                id="fuel-filter"
+                                value={draftFuelType}
+                                onChange={(e) => setDraftFuelType(e.target.value)}
+                                className="w-full cursor-pointer rounded-lg border border-line-emphasis bg-field px-3 py-2 text-sm text-fg outline-none transition focus:border-primary"
+                            >
+                                <option value="">All</option>
+                                <option value="Petrol">Petrol</option>
+                                <option value="Diesel">Diesel</option>
+                                <option value="Hybrid">Hybrid</option>
+                            </select>
+                        </div>
+
+                        {/* Max price - Suwak */}
+                        <div className="mb-6">
+                            <div className="mb-2 flex items-center justify-between text-sm">
+                                <span className="font-medium text-fg">
+                                    Max price/day:
+                                </span>
+                                <span className="font-semibold text-fg">
+                                    {draftMaxPrice} PLN
+                                </span>
+                            </div>
+
+                            <input
+                                type="range"
+                                min="20"
+                                max={highestVehiclePrice}
+                                step="10"
+                                value={draftMaxPrice}
+                                onChange={(e) => setDraftMaxPrice(Number(e.target.value))}
+                                className="w-full cursor-pointer accent-primary"
+                            />
+                        </div>
+
+                        {/* Przycisk Apply */}
+                        <button
+                            type="submit"
+                            className="w-full cursor-pointer rounded-xl bg-primary py-2.5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
+                        >
+                            Apply filters
+                        </button>
+                    </form>
 
                     <div className="min-w-0">
                         {bookingError && (
@@ -221,8 +717,8 @@ function Fleet() {
                         )}
 
                         {!loading && !error && sortedVehicles.length === 0 && (
-                            <div className="rounded-2xl border border-white/10 bg-[#111827] p-8 text-center text-sm text-slate-400">
-                                No vehicles found.
+                            <div className="rounded-2xl border border-line bg-surface-alt p-8 text-center text-sm text-fg-muted">
+                                No vehicles match your filters.
                             </div>
                         )}
 
@@ -234,35 +730,59 @@ function Fleet() {
                                         const isBookingThis = bookingId === vehicleId;
                                         const isUnavailable = Boolean(vehicle.is_rented) || isBookingThis;
 
-                                        return (
+                                        return (       
                                             <article
                                                 key={vehicleId}
                                                 className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#111827] transition hover:border-blue-500/40"
                                             >
-                                                <div className="flex h-32 items-start justify-between bg-gradient-to-br from-slate-800 to-slate-900 p-4">
-                                                    <span
-                                                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                                            vehicle.is_rented
-                                                                ? 'bg-amber-500/15 text-amber-300'
-                                                                : 'bg-emerald-500/15 text-emerald-300'
-                                                        }`}
-                                                    >
-                                                        {vehicle.is_rented ? 'Rented' : 'Available'}
-                                                    </span>
-                                                    <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-                                                        {vehicle.fuel_type}
-                                                    </span>
+                                                <div className="overflow-hidden">
+                                                    <div className="flex items-center justify-between bg-gradient-to-r from-slate-800 to-slate-700 px-4 py-2">
+                                                        <span
+                                                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                                vehicle.is_rented
+                                                                    ? 'bg-warning/80 text-white'
+                                                                    : 'bg-success/80 text-white'
+                                                            }`}
+                                                        >
+                                                            {vehicle.is_rented ? 'Rented' : 'Available'}
+                                                        </span>
+
+                                                        <span className="rounded-full bg-black/40 px-2.5 py-1 text-xs font-semibold text-white uppercase">
+                                                            {vehicle.fuel_type}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-surface-hover to-header-solid">
+                                                        {vehicle.image_url && (
+                                                            <img
+                                                                src={vehicle.image_url}
+                                                                alt={`${vehicle.make} ${vehicle.model}`}
+                                                                loading="lazy"
+                                                                onError={(e) => {
+                                                                    e.currentTarget.style.display = 'none';
+                                                                }}
+                                                                className="h-full w-full scale-110 object-contain"
+                                                            />
+                                                        )}
+                                                    </div>
                                                 </div>
 
                                                 <div className="flex flex-1 flex-col p-5">
                                                     <h3 className="text-lg font-bold text-white">
                                                         {vehicle.make} {vehicle.model}
+                                                        {vehicle.generation && (
+                                                            <span className="ml-2 text-sm font-medium text-fg-muted">
+                                                                ({vehicle.generation})
+                                                            </span>
+                                                        )}
                                                     </h3>
 
-                                                    <p className="mt-1.5 text-xs text-slate-400">
-                                                        {vehicle.fuel_type} · {vehicle.doors} doors ·{' '}
-                                                        {vehicle.avg_fuel_consumption} L/100km
+                                                    <p className="mt-1.5 text-xs text-fg-muted">
+                                                        {vehicle.transmission} · {vehicle.fuel_type} · {vehicle.body_type}
+                                                        <br />
+                                                        {vehicle.year} · {vehicle.doors} doors · {vehicle.avg_fuel_consumption} L/100km
                                                     </p>
+
 
                                                     <p className="mt-2 text-xs text-slate-400">
                                                         Mileage: {vehicle.mileage?.toLocaleString()} km
