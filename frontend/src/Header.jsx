@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import logoImage from './assets/CarLogo.png';
 import UserMenu from './layout/header/UserMenu';
+import { NAV_ITEMS, isNavItemVisible } from './navigation/navItems';
 
 function Header({ user, onLogout }) {
     const { pathname } = useLocation();
@@ -17,6 +18,7 @@ function Header({ user, onLogout }) {
 
     const navRef = useRef(null);
     const toggleRef = useRef(null);
+    const indicatorRef = useRef(null);
 
     const closeNav = () => setOpenedAt(null);
     const toggleNav = () =>
@@ -58,6 +60,54 @@ function Header({ user, onLogout }) {
         }
     };
 
+    // Desktop: one sliding underline under the menu, moved to the active link.
+    // Moving one small element with a CSS transition is smooth in every browser (also Safari).
+    useLayoutEffect(() => {
+        const nav = navRef.current;
+        const indicator = indicatorRef.current;
+        if (!nav || !indicator) return;
+
+        const moveIndicator = () => {
+            const activeLink = nav.querySelector('.nav-link.active');
+
+            // Page outside the menu (e.g. Settings), or mobile layout where the underline is display: none.
+            // Marking it hidden makes it reappear in place (no slide-in) when the desktop layout returns.
+            if (!activeLink || getComputedStyle(indicator).display === 'none') {
+                indicator.style.opacity = '0';
+                return;
+            }
+
+            // Hidden before (first load, back from Settings, links changed after login):
+            // jump straight under the link and only fade in, instead of sliding in from the side
+            const wasHidden = indicator.style.opacity !== '1';
+            if (wasHidden) {
+                indicator.classList.remove('is-ready');
+            }
+
+            indicator.style.width = `${activeLink.offsetWidth}px`;
+            indicator.style.transform = `translateX(${activeLink.offsetLeft}px)`;
+
+            if (wasHidden) {
+                // Make the browser apply the new position before transitions are turned back on
+                indicator.getBoundingClientRect();
+                indicator.classList.add('is-ready');
+            }
+
+            indicator.style.opacity = '1';
+        };
+
+        moveIndicator();
+
+        // Recalculate when the menu size changes (window resize, fonts loaded, links shown/hidden)
+        const observer = new ResizeObserver(moveIndicator);
+        observer.observe(nav);
+
+        return () => observer.disconnect();
+    }, [pathname, user]);
+
+    // Links visible for the current user, in menu order (see navigation/navItems.js)
+    const visibleNavItems = NAV_ITEMS.filter((item) => isNavItemVisible(item, user));
+
     return (
         <header className="header-bar">
             <div className="logo-container">
@@ -91,34 +141,14 @@ function Header({ user, onLogout }) {
                 className={`nav-menu${isNavOpen ? ' open' : ''}`}
                 onClick={handleNavClick}
             >
-                <NavLink to="/" end className="nav-link">
-                    Home
-                </NavLink>
-                <NavLink to="/fleet" className="nav-link">
-                    Our fleet
-                </NavLink>
-                <NavLink to="/about" className="nav-link">
-                    About
-                </NavLink>
-                <NavLink to="/contact" className="nav-link">
-                    Contact
-                </NavLink>
-                {user && user.role === 'admin' && (
-                    <NavLink to="/admin" className="nav-link">
-                        Admin panel
+                {visibleNavItems.map((item) => (
+                    <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
+                        {item.label}
                     </NavLink>
-                )}
+                ))}
 
-                {!user && (
-                    <>
-                        <NavLink to="/login" className="nav-link">
-                            Sign In
-                        </NavLink>
-                        <NavLink to="/register" className="nav-link">
-                            Sign Up
-                        </NavLink>
-                    </>
-                )}
+                {/* Sliding underline (desktop), positioned by the effect above */}
+                <span ref={indicatorRef} className="nav-indicator" aria-hidden="true" />
             </nav>
 
             {user && (

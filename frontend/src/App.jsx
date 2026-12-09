@@ -10,6 +10,7 @@ import About from './layout/pages/About';
 import Contact from './layout/pages/Contact';
 import MyBookings from './layout/pages/MyBookings';
 import AdminPanel from './layout/admin/AdminPanel';
+import Settings from './layout/pages/Settings';
 
 function App() {
     const navigate = useNavigate();
@@ -57,87 +58,103 @@ function App() {
         <div className="app">
             <Header user={user} onLogout={handleLogout} />
 
-            <Routes>
-                {/* Home */}
-                <Route
-                    path="/"
-                    element={
-                        user ? (
-                            <Home />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
+            {/* Page content below the header. Page transitions animate this wrapper,
+                while the header stays still (see styles/navigation/page-transition.css) */}
+            <div className="page-view">
+                <Routes>
+                    {/* Home */}
+                    <Route
+                        path="/"
+                        element={
+                            user ? (
+                                <Home />
+                            ) : (
+                                <Navigate to="/login" replace />
+                            )
+                        }
+                    />
 
-                {/* Login */}
-                <Route
-                    path="/login"
-                    element={
-                        user ? (
-                            <Navigate to="/" replace />
-                        ) : (
-                            <Login
-                                onSwitchToRegister={() => navigate('/register')}
-                                onLoginSuccess={handleLoginSuccess}
-                            />
-                        )
-                    }
-                />
+                    {/* Login */}
+                    <Route
+                        path="/login"
+                        element={
+                            user ? (
+                                <Navigate to="/" replace />
+                            ) : (
+                                <Login
+                                    onSwitchToRegister={() => navigate('/register')}
+                                    onLoginSuccess={handleLoginSuccess}
+                                />
+                            )
+                        }
+                    />
 
-                {/* Register */}
-                <Route
-                    path="/register"
-                    element={
-                        user ? (
-                            <Navigate to="/" replace />
-                        ) : (
-                            <Register
-                                onSwitchToLogin={() => navigate('/login')}
-                            />
-                        )
-                    }
-                />
+                    {/* Register */}
+                    <Route
+                        path="/register"
+                        element={
+                            user ? (
+                                <Navigate to="/" replace />
+                            ) : (
+                                <Register
+                                    onSwitchToLogin={() => navigate('/login')}
+                                />
+                            )
+                        }
+                    />
 
-                {/* Fleet */}
-                <Route path="/fleet" element={<Fleet />} />
+                    {/* Fleet */}
+                    <Route path="/fleet" element={<Fleet />} />
 
-                {/* About */}
-                <Route path="/about" element={<About />} />
+                    {/* About */}
+                    <Route path="/about" element={<About />} />
 
-                {/* Contact */}
-                <Route path="/contact" element={<Contact />} />
+                    {/* Contact */}
+                    <Route path="/contact" element={<Contact />} />
 
-                {/* My bookings */}
-                <Route
-                    path="/my-bookings"
-                    element={
-                        user ? (
-                            <MyBookings />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
+                    {/* My bookings */}
+                    <Route
+                        path="/my-bookings"
+                        element={
+                            user ? (
+                                <MyBookings />
+                            ) : (
+                                <Navigate to="/login" replace />
+                            )
+                        }
+                    />
 
-                {/* Admin panel - only for admins */}
-                <Route
-                    path="/admin"
-                    element={
-                        user && user.role === 'admin' ? (
-                            <AdminPanel />
-                        ) : (
-                            <Navigate to="/" replace />
-                        )
-                    }
-                />
+                    {/* Settings */}
+                    <Route
+                        path="/settings"
+                        element={
+                            user ? (
+                                <Settings user={user} setUser={setUser} />
+                            ) : (
+                                <Navigate to="/login" replace />
+                            )
+                        }
+                    />
 
-                {/* Unknown route */}
-                <Route
-                    path="*"
-                    element={<Navigate to="/" replace />}
-                />
-            </Routes>
+                    {/* Admin panel - only for admins */}
+                    <Route
+                        path="/admin"
+                        element={
+                            user && user.role === 'admin' ? (
+                                <AdminPanel />
+                            ) : (
+                                <Navigate to="/" replace />
+                            )
+                        }
+                    />
+
+                    {/* Unknown route */}
+                    <Route
+                        path="*"
+                        element={<Navigate to="/" replace />}
+                    />
+                </Routes>
+            </div>
         </div>
     );
 }

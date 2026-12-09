@@ -1,0 +1,132 @@
+/*
+ * Design tokens: one set of variables used by plain CSS (var(--color-surface))
+ * and by Tailwind classes (bg-surface, text-fg-muted, border-line...).
+ *
+ * - @theme static  = dark theme (default)
+ * - :root[data-theme="light"] = light theme, overrides the same names
+ *
+ * Keep the token order identical in both blocks, so they are easy to compare.
+ * "static" makes Tailwind always emit these variables, even if a token is only
+ * used in plain CSS through var() and never as a Tailwind class.
+ */
+@theme static {
+    /* Backgrounds */
+    --color-canvas: #0b1120;
+    --color-header: rgb(15 23 42 / 0.9);
+    --color-header-solid: #0f172a;
+    --color-surface: #151e32;
+    --color-surface-alt: #111827;
+    --color-surface-hover: #1e293b;
+    --color-field: #0b1120;
+    --color-overlay: rgb(255 255 255 / 0.06);
+
+    /* Text */
+    --color-fg: #f8fafc;
+    --color-fg-secondary: #cbd5e1;
+    --color-fg-muted: #94a3b8;
+    --color-fg-subtle: #64748b;
+
+    /* Borders (from faintest to strongest) */
+    --color-line: rgb(255 255 255 / 0.1);
+    --color-line-soft: rgb(255 255 255 / 0.08);
+    --color-line-strong: #1e293b;
+    --color-line-emphasis: #334155;
+
+    /* Brand */
+    --color-primary: #3b82f6;
+    --color-primary-hover: #2563eb;
+    --color-on-primary: #ffffff;
+    --color-link: #60a5fa;
+
+    /* Status */
+    --color-danger: #ef4444;
+    --color-danger-strong: #dc2626;
+    --color-danger-strong-hover: #b91c1c;
+    --color-danger-fg: #fca5a5;
+    --color-success: #10b981;
+    --color-success-fg: #6ee7b7;
+    --color-warning: #f59e0b;
+    --color-warning-fg: #fcd34d;
+    --color-accent: #a855f7;
+    --color-accent-fg: #c084fc;
+
+    /* Special */
+    --color-banner: #1d3a6e;
+    --color-avatar: #1e293b;
+}
+
+/*
+ * Dark is the default theme. color-scheme tells the browser to draw
+ * scrollbars and native form controls in matching colors.
+ */
+:root {
+    color-scheme: dark;
+
+    /*
+     * Shadow lives outside @theme on purpose: Tailwind copies @theme shadow
+     * values into its classes, so a light-theme override would not reach them.
+     * The shadow-card utility at the bottom always reads the variable instead.
+     */
+    --shadow-card: 0 10px 25px rgb(0 0 0 / 0.3);
+}
+
+/*
+ * Light theme: active when <html data-theme="light">.
+ * Only values change - names stay the same, so every var(--color-...)
+ * and Tailwind class (bg-surface, text-fg...) switches automatically.
+ */
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    /* Backgrounds */
+    --color-canvas: #f8fafc;
+    --color-header: rgb(255 255 255 / 0.9);
+    --color-header-solid: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-alt: #f1f5f9;
+    --color-surface-hover: #e2e8f0;
+    --color-field: #ffffff;
+    --color-overlay: rgb(15 23 42 / 0.05);
+
+    /* Text */
+    --color-fg: #0f172a;
+    --color-fg-secondary: #334155;
+    --color-fg-muted: #475569;
+    --color-fg-subtle: #64748b;
+
+    /* Borders (from faintest to strongest) */
+    --color-line: rgb(15 23 42 / 0.1);
+    --color-line-soft: rgb(15 23 42 / 0.08);
+    --color-line-strong: #8391a7;
+    --color-line-emphasis: #64748b;
+
+    /* Brand - slightly darker blue, so white text on buttons stays readable */
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-on-primary: #ffffff;
+    --color-link: #1d4ed8;
+
+    /* Status - darker shades for readable text on a light background */
+    --color-danger: #dc2626;
+    --color-danger-strong: #dc2626;
+    --color-danger-strong-hover: #b91c1c;
+    --color-danger-fg: #b91c1c;
+    --color-success: #059669;
+    --color-success-fg: #047857;
+    --color-warning: #d97706;
+    --color-warning-fg: #92400e;
+    --color-accent: #9333ea;
+    --color-accent-fg: #7e22ce;
+
+    /* Special */
+    --color-banner: #dbeafe;
+    --color-avatar: #e2e8f0;
+
+    /* Shadow - much softer on a light background */
+    --shadow-card: 0 10px 25px rgb(15 23 42 / 0.08);
+}
+
+/* Card shadow that follows the current theme (used as the shadow-card class) */
+@utility shadow-card {
+    box-shadow: var(--shadow-card);
+}

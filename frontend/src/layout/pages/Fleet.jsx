@@ -301,21 +301,22 @@ function Fleet() {
         document.getElementById('fleet-section')?.scrollIntoView({ behavior: 'smooth' });
     };
 
+    // Colors come from design tokens (styles/theme/tokens.css), so the page works in both themes
     return (
-        <main className="mx-auto max-w-6xl px-6 py-10 text-[#f8fafc]">
+        <main className="mx-auto max-w-6xl px-6 py-10 text-fg">
             <section className="grid grid-cols-1 items-center gap-10 pb-16 lg:grid-cols-2">
                 <div className="space-y-5">
-                    <span className="inline-block text-xs font-semibold tracking-[0.2em] text-blue-400 uppercase">
+                    <span className="inline-block text-xs font-semibold tracking-[0.2em] text-link uppercase">
                         PREMIUM CAR RENTAL
                     </span>
 
-                    <h1 className="text-4xl leading-tight font-bold tracking-tight text-white sm:text-5xl">
+                    <h1 className="text-4xl leading-tight font-bold tracking-tight text-fg sm:text-5xl">
                         Find the perfect car
                         <br />
                         for your journey
                     </h1>
 
-                    <p className="max-w-lg text-base leading-relaxed text-slate-400">
+                    <p className="max-w-lg text-base leading-relaxed text-fg-muted">
                         Browse our fleet and choose a vehicle tailored to
                         your travel needs.
                     </p>
@@ -328,7 +329,7 @@ function Fleet() {
                                     .getElementById('fleet-section')
                                     ?.scrollIntoView({ behavior: 'smooth' })
                             }
-                            className="cursor-pointer rounded-xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
+                            className="cursor-pointer rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
                         >
                             Book Now
                         </button>
@@ -340,7 +341,7 @@ function Fleet() {
                                     .getElementById('fleet-section')
                                     ?.scrollIntoView({ behavior: 'smooth' })
                             }
-                            className="cursor-pointer rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+                            className="cursor-pointer rounded-xl border border-line-emphasis bg-header-solid/80 px-5 py-3 text-sm font-semibold text-fg transition hover:border-fg-subtle hover:bg-surface-hover"
                         >
                             View Fleet
                         </button>
@@ -470,8 +471,8 @@ function Fleet() {
 
             <section id="fleet-section" className="pt-4">
                 <div className="mb-6">
-                    <h2 className="text-2xl font-bold text-white">Our Fleet</h2>
-                    <p className="mt-1 text-sm text-slate-400">
+                    <h2 className="text-2xl font-bold text-fg">Our Fleet</h2>
+                    <p className="mt-1 text-sm text-fg-muted">
                         Browse our range of vehicles available for rental.
                     </p>
                 </div>
@@ -743,13 +744,13 @@ function Fleet() {
 
                     <div className="min-w-0">
                         {bookingError && (
-                            <div className="mb-4 rounded-2xl border border-red-500/30 bg-red-950/40 p-4 text-center text-sm text-red-200">
+                            <div className="mb-4 rounded-2xl border border-danger/30 bg-danger/10 p-4 text-center text-sm text-danger-fg">
                                 {bookingError}
                             </div>
                         )}
 
                         {error && (
-                            <div className="rounded-2xl border border-red-500/30 bg-red-950/40 p-6 text-center text-sm text-red-200">
+                            <div className="rounded-2xl border border-danger/30 bg-danger/10 p-6 text-center text-sm text-danger-fg">
                                 {error}
                             </div>
                         )}
@@ -771,7 +772,7 @@ function Fleet() {
                                         return (
                                             <article
                                                 key={vehicleId}
-                                                className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#111827] transition hover:border-blue-500/40"
+                                                className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-alt transition hover:border-primary/40"
                                             >
                                                 <div className="overflow-hidden">
                                                     <div className="flex items-center justify-between bg-gradient-to-r from-slate-800 to-slate-700 px-4 py-2">
@@ -806,7 +807,7 @@ function Fleet() {
                                                 </div>
 
                                                 <div className="flex flex-1 flex-col p-5">
-                                                    <h3 className="text-lg font-bold text-white">
+                                                    <h3 className="text-lg font-bold text-fg">
                                                         {vehicle.make} {vehicle.model}
                                                         {vehicle.generation && (
                                                             <span className="ml-2 text-sm font-medium text-slate-400">
@@ -821,14 +822,14 @@ function Fleet() {
                                                         {vehicle.year} · {vehicle.doors} doors · {vehicle.avg_fuel_consumption} L/100km
                                                     </p>
 
-                                                    <p className="mt-2 text-xs text-slate-400">
+                                                    <p className="mt-2 text-xs text-fg-muted">
                                                         Mileage: {vehicle.mileage?.toLocaleString()} km
                                                     </p>
 
-                                                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                                                        <span className="text-lg font-bold text-white">
+                                                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
+                                                        <span className="text-lg font-bold text-fg">
                                                             {vehicle.daily_rate} PLN{' '}
-                                                            <span className="text-xs font-normal text-slate-400">
+                                                            <span className="text-xs font-normal text-fg-muted">
                                                                 / day
                                                             </span>
                                                         </span>
@@ -839,8 +840,8 @@ function Fleet() {
                                                             onClick={() => handleBookVehicle(vehicle)}
                                                             className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
                                                                 isUnavailable
-                                                                    ? 'cursor-not-allowed bg-slate-800 text-slate-500'
-                                                                    : 'cursor-pointer bg-blue-500 text-white hover:bg-blue-400'
+                                                                    ? 'cursor-not-allowed bg-surface-hover text-fg-subtle'
+                                                                    : 'cursor-pointer bg-primary text-on-primary hover:bg-primary-hover'
                                                             }`}
                                                         >
                                                             {isBookingThis
@@ -865,7 +866,7 @@ function Fleet() {
                                             type="button"
                                             disabled={safePage === 1}
                                             onClick={() => handlePageChange(safePage - 1)}
-                                            className="cursor-pointer rounded-lg border border-slate-700 bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                                            className="cursor-pointer rounded-lg border border-line-emphasis bg-surface-alt px-3.5 py-2 text-xs font-semibold text-fg transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             Prev
                                         </button>
@@ -879,8 +880,8 @@ function Fleet() {
                                                     onClick={() => handlePageChange(pageNumber)}
                                                     className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                                                         safePage === pageNumber
-                                                            ? 'bg-blue-500 text-white'
-                                                            : 'border border-slate-700 bg-[#111827] text-slate-200 hover:bg-slate-800'
+                                                            ? 'bg-primary text-on-primary'
+                                                            : 'border border-line-emphasis bg-surface-alt text-fg hover:bg-surface-hover'
                                                     }`}
                                                 >
                                                     {pageNumber}
@@ -892,7 +893,7 @@ function Fleet() {
                                             type="button"
                                             disabled={safePage === totalPages}
                                             onClick={() => handlePageChange(safePage + 1)}
-                                            className="cursor-pointer rounded-lg border border-slate-700 bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                                            className="cursor-pointer rounded-lg border border-line-emphasis bg-surface-alt px-3.5 py-2 text-xs font-semibold text-fg transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             Next
                                         </button>
