@@ -17,8 +17,9 @@ function FeaturedCars() {
             .catch(() => setCars([]));
     }, []);
 
-    // Books the car right away, the same way as the Book button on the fleet page
-    const handleBook = async (car) => {
+    // Books the car right away, the same way as the Book button on the fleet page.
+    // Named like in Fleet.jsx, because the copied card calls handleBookVehicle(vehicle).
+    const handleBookVehicle = async (car) => {
         if (car.is_rented || bookingId) {
             return;
         }
@@ -81,62 +82,99 @@ function FeaturedCars() {
                 </div>
             )}
 
+            {/* Card markup copied 1:1 from the fleet page (Fleet.jsx, Mateusz) so both pages show the same tiles */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {cars.map((car) => (
-                    <article
-                        key={car._id}
-                        className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-alt transition hover:border-primary/40"
-                    >
-                        <div className="flex h-32 items-start justify-between bg-gradient-to-br from-surface-hover to-header-solid p-4">
-                            <span
-                                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                    car.is_rented
-                                        ? 'bg-warning/15 text-warning-fg'
-                                        : 'bg-success/15 text-success-fg'
-                                }`}
-                            >
-                                {car.is_rented ? 'Rented' : 'Available'}
-                            </span>
-                            <span className="text-xs font-semibold tracking-wider text-fg-muted uppercase">
-                                {car.fuel_type}
-                            </span>
-                        </div>
+                {cars.map((vehicle) => {
+                    const vehicleId = vehicle._id ?? vehicle.id;
+                    const isBookingThis = bookingId === vehicleId;
+                    const isUnavailable = Boolean(vehicle.is_rented) || isBookingThis;
 
-                        <div className="flex flex-1 flex-col p-5">
-                            <h3 className="text-lg font-bold text-fg">
-                                {car.make} {car.model}
-                            </h3>
+                    return (
+                        <article
+                            key={vehicleId}
+                            className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-alt transition hover:border-primary/40"
+                        >
+                            <div className="overflow-hidden">
+                                <div className="flex items-center justify-between bg-gradient-to-r from-slate-800 to-slate-700 px-4 py-2">
+                                    <span
+                                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                            vehicle.is_rented
+                                                ? 'bg-amber-600/80 text-white'
+                                                : 'bg-emerald-600/80 text-white'
+                                        }`}
+                                    >
+                                        {vehicle.is_rented ? 'Rented' : 'Available'}
+                                    </span>
 
-                            <p className="mt-1.5 text-xs text-fg-muted">
-                                {car.fuel_type} · {car.doors} doors · {car.avg_fuel_consumption} L/100km
-                            </p>
+                                    <span className="rounded-full bg-black/40 px-2.5 py-1 text-xs font-semibold text-white uppercase">
+                                        {vehicle.fuel_type}
+                                    </span>
+                                </div>
 
-                            <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
-                                <span className="text-lg font-bold text-fg">
-                                    {car.daily_rate} PLN{' '}
-                                    <span className="text-xs font-normal text-fg-muted">/ day</span>
-                                </span>
-
-                                <button
-                                    type="button"
-                                    disabled={car.is_rented || bookingId !== null}
-                                    onClick={() => handleBook(car)}
-                                    className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                                        car.is_rented
-                                            ? 'cursor-not-allowed bg-surface-hover text-fg-subtle'
-                                            : 'cursor-pointer bg-primary text-on-primary hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60'
-                                    }`}
-                                >
-                                    {bookingId === car._id
-                                        ? 'Booking...'
-                                        : car.is_rented
-                                            ? 'Unavailable'
-                                            : 'Book now'}
-                                </button>
+                                <div className="relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900">
+                                    {vehicle.image_url && (
+                                        <img
+                                            src={vehicle.image_url}
+                                            alt={`${vehicle.make} ${vehicle.model}`}
+                                            loading="lazy"
+                                            onError={(e) => {
+                                                e.currentTarget.style.display = 'none';
+                                            }}
+                                            className="h-full w-full scale-110 object-contain"
+                                        />
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    </article>
-                ))}
+
+                            <div className="flex flex-1 flex-col p-5">
+                                <h3 className="text-lg font-bold text-fg">
+                                    {vehicle.make} {vehicle.model}
+                                    {vehicle.generation && (
+                                        <span className="ml-2 text-sm font-medium text-slate-400">
+                                            ({vehicle.generation})
+                                        </span>
+                                    )}
+                                </h3>
+
+                                <p className="mt-1.5 text-xs text-slate-400">
+                                    {vehicle.transmission} · {vehicle.fuel_type} · {vehicle.body_type}
+                                    <br />
+                                    {vehicle.year} · {vehicle.doors} doors · {vehicle.avg_fuel_consumption} L/100km
+                                </p>
+
+                                <p className="mt-2 text-xs text-fg-muted">
+                                    Mileage: {vehicle.mileage?.toLocaleString()} km
+                                </p>
+
+                                <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
+                                    <span className="text-lg font-bold text-fg">
+                                        {vehicle.daily_rate} PLN{' '}
+                                        <span className="text-xs font-normal text-fg-muted">
+                                            / day
+                                        </span>
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        disabled={isUnavailable}
+                                        onClick={() => handleBookVehicle(vehicle)}
+                                        className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                                            isUnavailable
+                                                ? 'cursor-not-allowed bg-surface-hover text-fg-subtle'
+                                                : 'cursor-pointer bg-primary text-on-primary hover:bg-primary-hover'
+                                        }`}
+                                    >
+                                        {isBookingThis
+                                            ? 'Booking...'
+                                            : vehicle.is_rented
+                                                ? 'Unavailable'
+                                                : 'Book'}
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    );
+                })}
             </div>
         </section>
     );
