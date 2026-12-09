@@ -574,26 +574,50 @@ function Fleet() {
                             </button>
                         </div>
 
-                        {/* Body type - Checkboxy */}
+                       {/* Body type - Checkboxy */}
                         <div className="mb-5">
                             <p className="mb-2.5 text-sm font-medium text-white">
                                 Body type
                             </p>
                             <div className="space-y-2">
-                                {BODY_TYPES.map((type) => (
-                                    <label
-                                        key={type}
-                                        className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-300 hover:text-white"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={draftBodyTypes.includes(type)}
-                                            onChange={() => handleBodyTypeToggle(type)}
-                                            className="h-4 w-4 cursor-pointer rounded border-slate-600 accent-blue-500"
-                                        />
-                                        {type}
-                                    </label>
-                                ))}
+                                {BODY_TYPES.map((type) => {
+                                    const checked = draftBodyTypes.includes(type);
+                                    return (
+                                        <label
+                                            key={type}
+                                            className="group flex cursor-pointer items-center gap-2.5 text-sm text-slate-300 transition hover:text-white"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={() => handleBodyTypeToggle(type)}
+                                                className="peer sr-only"
+                                            />
+                                            <span
+                                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
+                                                    checked
+                                                        ? 'border-blue-500 bg-blue-500 text-white'
+                                                        : 'border-slate-600 bg-[#0b1220] group-hover:border-blue-400'
+                                                }`}
+                                            >
+                                                {checked && (
+                                                    <svg
+                                                        viewBox="0 0 12 12"
+                                                        className="h-3 w-3 fill-none stroke-current stroke-2"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <path
+                                                            d="M2.5 6.2L4.8 8.5L9.5 3.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                    </svg>
+                                                )}
+                                            </span>
+                                            <span>{type}</span>
+                                        </label>
+                                    );
+                                })}
                             </div>
                         </div>
 
@@ -631,22 +655,36 @@ function Fleet() {
                                     { label: 'Any', value: '' },
                                     { label: 'Automatic', value: 'Automatic' },
                                     { label: 'Manual', value: 'Manual' },
-                                ].map((option) => (
-                                    <label
-                                        key={option.label}
-                                        className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-300 hover:text-white"
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="transmission"
-                                            value={option.value}
-                                            checked={draftTransmission === option.value}
-                                            onChange={(e) => setDraftTransmission(e.target.value)}
-                                            className="h-4 w-4 cursor-pointer accent-blue-500"
-                                        />
-                                        {option.label}
-                                    </label>
-                                ))}
+                                ].map((option) => {
+                                    const selected = draftTransmission === option.value;
+                                    return (
+                                        <label
+                                            key={option.label}
+                                            className="group flex cursor-pointer items-center gap-2.5 text-sm text-slate-300 transition hover:text-white"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="transmission"
+                                                value={option.value}
+                                                checked={selected}
+                                                onChange={(e) => setDraftTransmission(e.target.value)}
+                                                className="peer sr-only"
+                                            />
+                                            <span
+                                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition ${
+                                                    selected
+                                                        ? 'border-blue-500 bg-[#0b1220]'
+                                                        : 'border-slate-600 bg-[#0b1220] group-hover:border-blue-400'
+                                                }`}
+                                            >
+                                                {selected && (
+                                                    <span className="h-2 w-2 rounded-full bg-blue-500" />
+                                                )}
+                                            </span>
+                                            <span>{option.label}</span>
+                                        </label>
+                                    );
+                                })}
                             </div>
                         </div>
 
