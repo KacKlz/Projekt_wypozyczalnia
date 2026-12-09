@@ -1,6 +1,7 @@
 const express = require("express");
 
 const Car = require("../models/Car");
+const CarImage = require("../models/CarImage");
 const Settings = require("../models/Settings");
 const requireAdmin = require("../middleware/requireAdmin");
 
@@ -15,9 +16,27 @@ router.get("/", async (req, res) => {
         // No settings document yet means the section was never turned off
         const enabled = settings ? settings.featured_section_enabled : true;
 
-        const cars = enabled
-            ? await Car.find({ is_featured: true }).sort({ make: 1, model: 1 })
-            : [];
+        let cars = [];
+
+        if (enabled) {
+            // lean() returns plain objects with every field from the database (year, generation, ...)
+            const featuredCars = await Car.find({ is_featured: true }).sort({ make: 1, model: 1 }).lean();
+
+            // Same as GET /api/vehicles: attach the main image from the "cars_images" collection
+            cars = await Promise.all(
+                featuredCars.map(async (car) => {
+                    const mainImage = await CarImage.findOne({
+                        vehicle_id: car._id,
+                        is_main: true
+                    });
+
+                    return {
+                        ...car,
+                        image_url: mainImage?.image_url || ""
+                    };
+                })
+            );
+        }
 
         return res.json({ enabled, cars });
 
