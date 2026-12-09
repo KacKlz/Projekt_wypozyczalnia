@@ -3,10 +3,7 @@ const mongoose = require("mongoose");
 const Vehicle = require("../models/Vehicle");
 const Booking = require("../models/Booking");
 const authMiddleware = require("../middleware/auth");
-<<<<<<< HEAD
-=======
 const CarImage = require("../models/CarImage");
->>>>>>> 788bf91 (Add vehicle images and fleet filtering)
 
 const router = express.Router();
 
