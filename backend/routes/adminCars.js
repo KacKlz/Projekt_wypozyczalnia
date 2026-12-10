@@ -2,6 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 
 const Car = require("../models/Car");
+const Booking = require("../models/Booking");
 const requireAdmin = require("../middleware/requireAdmin");
 
 const router = express.Router();
@@ -31,6 +32,10 @@ function getCarData(body) {
     }
 
     return carData;
+}
+
+function escapeRegex(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function sendCarError(res, error, logText) {
@@ -88,8 +93,36 @@ router.put("/:id", async (req, res) => {
             });
         }
 
+        const wasRented = Boolean(car.is_rented);
+        const previousMake = car.make;
+        const previousModel = car.model;
+
         car.set(getCarData(req.body));
         await car.save();
+
+        if (wasRented && !car.is_rented) {
+            const previousCarName = `${previousMake} ${previousModel}`.trim();
+            const activeBookings = await Booking.find({
+                status: { $in: ["active", "upcoming"] },
+                $or: [
+                    { vehicleId: car._id },
+                    ...(previousCarName
+                        ? [{ vehicleId: null, carName: new RegExp(`^${escapeRegex(previousCarName)}$`, "i") }]
+                        : [])
+                ]
+            });
+
+            await Promise.all(
+                activeBookings.map((booking) => {
+                    booking.status = "completed";
+                    booking.statusLabel = "Completed";
+                    if (!booking.paymentStatus || booking.paymentStatus === "Paid Online") {
+                        booking.paymentStatus = "Settled & Invoiced";
+                    }
+                    return booking.save();
+                })
+            );
+        }
 
         return res.json(car);
 

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import BookingModal from '../booking/BookingModal';
 
-const API_URL = 'http://localhost:3001/api/vehicles';
+const API_URL = '/api/vehicles';
 const SEARCH_STORAGE_KEY = 'fleet_booking_search_state_v1';
+
 
 const ITEMS_PER_PAGE = 6;
 const BODY_TYPES = ['Hatchback', 'Sedan', 'Liftback'];
@@ -53,8 +56,8 @@ function Fleet() {
     );
     const [loading, setLoading] = useState(!savedSearch);
     const [error, setError] = useState('');
-    const [bookingError, setBookingError] = useState('');
-    const [bookingId, setBookingId] = useState(null);
+    const [bookingNotice, setBookingNotice] = useState(null);
+    const [selectedVehicle, setSelectedVehicle] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
 
     // Stan wyszukiwarki w sekcji hero (miasto + dzielnica/rejon + daty)
@@ -275,72 +278,64 @@ function Fleet() {
         await fetchAllVehicles();
     };
 
-    const handleBookVehicle = async (vehicle) => {
-        const vehicleId = vehicle._id ?? vehicle.id;
-        if (vehicle.is_rented || bookingId === vehicleId) return;
+    const handleBookVehicle = (vehicle) => {
+        if (vehicle.is_rented) return;
+        setBookingNotice(null);
+        setSelectedVehicle(vehicle);
+    };
 
-        setBookingId(vehicleId);
-        setBookingError('');
+    const handleVehicleBooked = (updatedVehicle, booking) => {
+        const bookedId =
+            updatedVehicle?._id ??
+            updatedVehicle?.id ??
+            selectedVehicle?._id ??
+            selectedVehicle?.id;
 
-        try {
-            const token =
-                localStorage.getItem('token') ||
-                localStorage.getItem('accessToken') ||
-                sessionStorage.getItem('token');
+        setVehicles((prev) => {
+            const nextList = prev.map((item) => {
+                const itemId = item._id ?? item.id;
 
-            const response = await fetch(`${API_URL}/${vehicleId}`, {
-                method: 'PATCH',
-                credentials: 'include',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                },
-                body: JSON.stringify({ is_rented: true }),
+                return itemId === bookedId
+                    ? { ...item, ...(updatedVehicle || {}), is_rented: true }
+                    : item;
             });
 
-            const data = await response.json().catch(() => null);
-
-            if (!response.ok) {
-                throw new Error(data?.message || `HTTP ${response.status}`);
+            if (activeBookingSearch) {
+                try {
+                    sessionStorage.setItem(
+                        SEARCH_STORAGE_KEY,
+                        JSON.stringify({
+                            pickupLocation,
+                            pickupDistrict,
+                            pickupDate,
+                            returnDate,
+                            activeBookingSearch,
+                            vehicles: nextList,
+                        })
+                    );
+                } catch {
+                    // Ignorujemy błąd zapisu w sessionStorage
+                }
             }
 
-            
-            setVehicles((prev) => {
-                const nextList = prev.map((item) => {
-                    const itemId = item._id ?? item.id;
+            return nextList;
+        });
 
-                    return itemId === vehicleId
-                        ? { ...item, ...(data || {}), is_rented: true }
-                        : item;
-                });
+        const carLabel =
+            booking?.carName ||
+            (selectedVehicle
+                ? `${selectedVehicle.make} ${selectedVehicle.model}`
+                : 'Vehicle');
 
-                if (activeBookingSearch) {
-                    try {
-                        sessionStorage.setItem(
-                            SEARCH_STORAGE_KEY,
-                            JSON.stringify({
-                                pickupLocation,
-                                pickupDistrict,
-                                pickupDate,
-                                returnDate,
-                                activeBookingSearch,
-                                vehicles: nextList,
-                            })
-                        );
-                    } catch {
-                        // Ignorujemy błąd zapisu w sessionStorage
-                    }
-                }
+        const dateRange =
+            booking?.pickupDate && booking?.returnDate
+                ? ` (${booking.pickupDate} – ${booking.returnDate})`
+                : '';
 
-                return nextList;
-            });
-
-        } catch (err) {
-            console.error('Booking error:', err);
-            setBookingError(err.message || 'Could not reserve the vehicle.');
-        } finally {
-            setBookingId(null);
-        }
+        setBookingNotice({
+            type: 'success',
+            text: `${carLabel} has been booked${dateRange}!`,
+        });
     };
 
     const handleBodyTypeToggle = (type) => {
@@ -906,9 +901,34 @@ function Fleet() {
                     </form>
 
                     <div className="min-w-0">
-                        {bookingError && (
-                            <div className="mb-4 rounded-2xl border border-danger/30 bg-danger/10 p-4 text-center text-sm text-danger-fg">
-                                {bookingError}
+                        {bookingNotice && (
+                            <div
+                                role={bookingNotice.type === 'error' ? 'alert' : 'status'}
+                                className={`mb-4 flex items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${
+                                    bookingNotice.type === 'error'
+                                        ? 'border-danger/30 bg-danger/10 text-danger-fg'
+                                        : 'border-success/30 bg-success/10 text-success-fg'
+                                }`}
+                            >
+                                <span>
+                                    {bookingNotice.text}
+                                    {bookingNotice.type === 'success' && (
+                                        <>
+                                            {' '}
+                                            <Link to="/my-bookings" className="font-semibold underline">
+                                                See my bookings
+                                            </Link>
+                                        </>
+                                    )}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setBookingNotice(null)}
+                                    aria-label="Dismiss notification"
+                                    className="cursor-pointer bg-transparent text-base leading-none text-current opacity-70 transition hover:opacity-100"
+                                >
+                                    ✕
+                                </button>
                             </div>
                         )}
 
@@ -929,8 +949,7 @@ function Fleet() {
                                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                                     {paginatedVehicles.map((vehicle) => {
                                         const vehicleId = vehicle._id ?? vehicle.id;
-                                        const isBookingThis = bookingId === vehicleId;
-                                        const isUnavailable = Boolean(vehicle.is_rented) || isBookingThis;
+                                        const isUnavailable = Boolean(vehicle.is_rented);
 
                                         return (
                                             <article
@@ -1007,11 +1026,9 @@ function Fleet() {
                                                                     : 'cursor-pointer bg-primary text-on-primary hover:bg-primary-hover'
                                                             }`}
                                                         >
-                                                            {isBookingThis
-                                                                ? 'Booking...'
-                                                                : vehicle.is_rented
-                                                                    ? 'Unavailable'
-                                                                    : 'Book'}
+                                                            {vehicle.is_rented
+                                                                ? 'Unavailable'
+                                                                : 'Book'}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -1067,6 +1084,22 @@ function Fleet() {
                     </div>
                 </div>
             </section>
+
+            {selectedVehicle && (
+                <BookingModal
+                    key={selectedVehicle._id ?? selectedVehicle.id}
+                    vehicle={selectedVehicle}
+                    initialPickupDate={pickupDate}
+                    initialReturnDate={returnDate}
+                    initialLocation={
+                        pickupLocation !== 'Any'
+                            ? [pickupLocation, pickupDistrict].filter(Boolean).join(' ')
+                            : ''
+                    }
+                    onClose={() => setSelectedVehicle(null)}
+                    onBooked={handleVehicleBooked}
+                />
+            )}
         </main>
     );
 }
