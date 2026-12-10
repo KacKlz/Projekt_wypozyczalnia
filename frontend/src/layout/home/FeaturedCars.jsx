@@ -76,7 +76,8 @@ function FeaturedCars() {
             )}
 
             {/* Card markup copied 1:1 from the fleet page (Fleet.jsx, Mateusz) so both pages show the same tiles */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {/* 4 tiles per row on desktop, each 16rem wide like a fleet tile, so the car image fills the tile */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(4,16rem)]">
                 {cars.map((vehicle) => {
                     const vehicleId = vehicle._id ?? vehicle.id;
                     const isUnavailable = Boolean(vehicle.is_rented);
