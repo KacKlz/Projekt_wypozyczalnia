@@ -1,7 +1,42 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link } from 'react-router';
+import ModifyDatesModal from '../booking/ModifyDatesModal';
 
 const getBookingId = (item) => String(item.id ?? item._id);
+
+const SHORT_MONTHS = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+
+const STATUS_SORT_ORDER = {
+    upcoming: 0,
+    active: 1,
+    completed: 2,
+    cancelled: 3
+};
+
+function parseBookingTimestamp(dateStr, defaultHour = 0, defaultMinute = 0) {
+    if (!dateStr || typeof dateStr !== 'string') return null;
+    const trimmed = dateStr.trim();
+
+    const displayMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:,\s*(\d{2}):(\d{2}))?$/);
+    if (displayMatch) {
+        const day = Number(displayMatch[1]);
+        const monthIndex = SHORT_MONTHS.findIndex(
+            (m) => m.toLowerCase() === displayMatch[2].toLowerCase()
+        );
+        const year = Number(displayMatch[3]);
+        const hour = displayMatch[4] !== undefined ? Number(displayMatch[4]) : defaultHour;
+        const minute = displayMatch[5] !== undefined ? Number(displayMatch[5]) : defaultMinute;
+        if (monthIndex !== -1) {
+            return new Date(year, monthIndex, day, hour, minute, 0, 0).getTime();
+        }
+    }
+
+    const parsedMs = Date.parse(trimmed);
+    return Number.isNaN(parsedMs) ? null : parsedMs;
+}
 
 // SVG Icons
 const Icons = {
@@ -91,14 +126,16 @@ const getDotClasses = (status) => {
 const statCards = [
     { key: 'total', label: 'Total Orders', Icon: Icons.Car },
     { key: 'active', label: 'Active Now', Icon: Icons.Key },
-    { key: 'upcoming', label: 'Upcoming', Icon: Icons.Clock }
+    { key: 'upcoming', label: 'Upcoming', Icon: Icons.Clock },
+    { key: 'completed', label: 'Completed', Icon: Icons.Check }
 ];
 
 // Tab config
 const tabs = [
     { key: 'all', label: 'All', stat: 'total' },
     { key: 'active', label: 'Active', stat: 'active' },
-    { key: 'upcoming', label: 'Upcoming', stat: 'upcoming' }
+    { key: 'upcoming', label: 'Upcoming', stat: 'upcoming' },
+    { key: 'completed', label: 'Completed', stat: 'completed' }
 ];
 
 function MyBookings() {
@@ -112,10 +149,9 @@ function MyBookings() {
     const [notice, setNotice] = useState(null);
     const [cancellingId, setCancellingId] = useState(null);
     const [returningId, setReturningId] = useState(null);
+    const [modifyingBooking, setModifyingBooking] = useState(null);
 
-    const fetchBookings = useCallback(async () => {
-        setIsLoading(true);
-        setFetchError(null);
+    const loadBookings = useCallback(async () => {
         try {
             const response = await fetch('/api/bookings/my', { credentials: 'include' });
             if (response.status === 401) {
@@ -131,9 +167,9 @@ function MyBookings() {
                 return;
             }
 
-            // Usuń zakończone ('completed') oraz wszystkie anulowane ('cancelled') przy ładowaniu/odświeżeniu strony
+            // Ukryj tylko anulowane ('cancelled') przy ładowaniu/odświeżeniu strony; zakończone ('completed') zostają widoczne do posortowania
             const visibleBookings = data.filter(
-                (item) => item.status !== 'completed' && item.status !== 'cancelled'
+                (item) => item.status !== 'cancelled'
             );
 
             setBookings(visibleBookings.length > 0 ? visibleBookings : null);
@@ -144,9 +180,22 @@ function MyBookings() {
         }
     }, []);
 
+    const fetchBookings = useCallback(async () => {
+        setIsLoading(true);
+        setFetchError(null);
+        await loadBookings();
+    }, [loadBookings]);
+
     useEffect(() => {
-        fetchBookings();
-    }, [fetchBookings]);
+        let cancelled = false;
+        (async () => {
+            await loadBookings();
+            if (cancelled) return;
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [loadBookings]);
 
     const handleReturnBooking = async (bookingId) => {
         if (!window.confirm(`Are you sure you want to return the vehicle for reservation #${bookingId}?`)) {
@@ -163,11 +212,14 @@ function MyBookings() {
             if (!response.ok) {
                 throw new Error(data.message || 'Failed to return vehicle.');
             }
-            // Zakończone wypożyczenie usuwamy od razu z widoku
+            // Zaktualizuj status na 'completed'
             setBookings((prev) => {
                 if (!prev) return null;
-                const remaining = prev.filter((b) => getBookingId(b) !== String(bookingId));
-                return remaining.length > 0 ? remaining : null;
+                return prev.map((b) =>
+                    getBookingId(b) === String(bookingId)
+                        ? (data.booking || { ...b, status: 'completed', statusLabel: 'Completed' })
+                        : b
+                );
             });
             setNotice({ type: 'success', text: `Vehicle for reservation #${bookingId} has been successfully returned.` });
         } catch (err) {
@@ -221,12 +273,13 @@ function MyBookings() {
 
     const stats = useMemo(() => {
         if (!bookings || !Array.isArray(bookings)) {
-            return { total: 0, active: 0, upcoming: 0 };
+            return { total: 0, active: 0, upcoming: 0, completed: 0 };
         }
         return {
             total: bookings.length,
             active: bookings.filter((b) => b.status === 'active').length,
-            upcoming: bookings.filter((b) => b.status === 'upcoming').length
+            upcoming: bookings.filter((b) => b.status === 'upcoming').length,
+            completed: bookings.filter((b) => b.status === 'completed').length
         };
     }, [bookings]);
 
@@ -235,25 +288,58 @@ function MyBookings() {
             return [];
         }
         const query = searchQuery.trim().toLowerCase();
-        return bookings.filter((b) => {
-            const matchesTab = activeTab === 'all' ? true : b.status === activeTab;
-            const matchesSearch =
-                query === '' ||
-                (b.carName && b.carName.toLowerCase().includes(query)) ||
-                (b.id && String(b.id).toLowerCase().includes(query)) ||
-                (b.plate && b.plate.toLowerCase().includes(query)) ||
-                (b.pickupLocation && b.pickupLocation.toLowerCase().includes(query)) ||
-                (b.returnLocation && b.returnLocation.toLowerCase().includes(query));
-            return matchesTab && matchesSearch;
-        });
+        return bookings
+            .filter((b) => {
+                const matchesTab = activeTab === 'all' ? true : b.status === activeTab;
+                const matchesSearch =
+                    query === '' ||
+                    (b.carName && b.carName.toLowerCase().includes(query)) ||
+                    (b.id && String(b.id).toLowerCase().includes(query)) ||
+                    (b.plate && b.plate.toLowerCase().includes(query)) ||
+                    (b.pickupLocation && b.pickupLocation.toLowerCase().includes(query)) ||
+                    (b.returnLocation && b.returnLocation.toLowerCase().includes(query));
+                return matchesTab && matchesSearch;
+            })
+            .sort((a, b) => {
+                const rankA = STATUS_SORT_ORDER[a.status] ?? 99;
+                const rankB = STATUS_SORT_ORDER[b.status] ?? 99;
+                if (rankA !== rankB) return rankA - rankB;
+
+                const pickupA = parseBookingTimestamp(a.pickupDate, 0, 0);
+                const pickupB = parseBookingTimestamp(b.pickupDate, 0, 0);
+
+                if (a.status === 'completed' || a.status === 'cancelled') {
+                    const endA = parseBookingTimestamp(a.returnDate, 23, 59) ?? pickupA ?? 0;
+                    const endB = parseBookingTimestamp(b.returnDate, 23, 59) ?? pickupB ?? 0;
+                    return endB - endA;
+                }
+
+                if (pickupA === null && pickupB === null) return 0;
+                if (pickupA === null) return 1;
+                if (pickupB === null) return -1;
+                return pickupA - pickupB;
+            });
     }, [bookings, activeTab, searchQuery]);
+
+    const handleDatesUpdated = (updatedBooking) => {
+        if (!updatedBooking) return;
+        const updatedId = getBookingId(updatedBooking);
+        setBookings((prev) => {
+            if (!prev) return [updatedBooking];
+            return prev.map((b) => (getBookingId(b) === updatedId ? updatedBooking : b));
+        });
+        setNotice({
+            type: 'success',
+            text: updatedBooking.status === 'active'
+                ? `Rental period for #${updatedId} has been extended.`
+                : `Reservation #${updatedId} dates have been updated.`
+        });
+    };
 
     const handleActionClick = (message) => {
         setNotice({ type: 'info', text: message });
     };
 
-    // Colors come from design tokens (styles/theme/tokens.css), so the page works in both themes.
-    // "fg/[0.04]" etc. = a faint tint of the text color (white-ish in dark, dark in light).
     return (
         <main className="w-full max-w-[1200px] mx-auto px-6 md:px-10 py-12">
             {/* Header */}
@@ -269,7 +355,7 @@ function MyBookings() {
             </div>
 
             {/* Stats grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                 {statCards.map(({ key, label, Icon }) => (
                     <div key={key} className="flex items-center gap-3 bg-surface border border-line-soft rounded-xl px-5 py-4">
                         <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-link shrink-0">
@@ -520,16 +606,9 @@ function MyBookings() {
                                                 <button
                                                     type="button"
                                                     className="px-4 py-2 rounded-lg bg-fg/[0.06] text-fg-secondary text-sm font-semibold hover:bg-fg/[0.1] transition-colors cursor-pointer border border-line-soft"
-                                                    onClick={() => handleActionClick(`Extension request sent for #${bookingKey}.`)}
+                                                    onClick={() => setModifyingBooking(item)}
                                                 >
                                                     Extend rental
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="px-4 py-2 rounded-lg bg-fg/[0.06] text-fg-secondary text-sm font-semibold hover:bg-fg/[0.1] transition-colors cursor-pointer border border-line-soft"
-                                                    onClick={() => handleActionClick(`Rental pass for #${bookingKey} generated.`)}
-                                                >
-                                                    Digital Key Pass
                                                 </button>
                                             </>
                                         )}
@@ -546,17 +625,10 @@ function MyBookings() {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="px-4 py-2 rounded-lg bg-fg/[0.06] text-fg-secondary text-sm font-semibold hover:bg-fg/[0.1] transition-colors cursor-pointer border border-line-soft"
-                                                    onClick={() => handleActionClick(`Modify window opened for #${bookingKey}.`)}
+                                                    className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors cursor-pointer border-none"
+                                                    onClick={() => setModifyingBooking(item)}
                                                 >
                                                     Modify dates
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors cursor-pointer border-none"
-                                                    onClick={() => handleActionClick(`Voucher PDF for #${bookingKey} downloaded.`)}
-                                                >
-                                                    Download voucher
                                                 </button>
                                             </>
                                         )}
@@ -655,6 +727,14 @@ function MyBookings() {
                         </Link>
                     </div>
                 </div>
+            )}
+
+            {modifyingBooking && (
+                <ModifyDatesModal
+                    booking={modifyingBooking}
+                    onClose={() => setModifyingBooking(null)}
+                    onUpdated={handleDatesUpdated}
+                />
             )}
         </main>
     );
