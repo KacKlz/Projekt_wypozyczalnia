@@ -15,8 +15,9 @@ const featuredRoutes = require("./routes/featured");
 const PORT = process.env.PORT || 3001;
 
 dns.setServers([
-    "1.1.1.1",
-    "8.8.8.8"
+    "8.8.8.8",
+    "8.8.4.4",
+    "1.1.1.1"
 ]);
 
 const app = express();

@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
+import BookingModal from '../booking/BookingModal';
 
 // "Featured cars" section on the home page.
 // Admins choose the cars and can hide the whole section in the admin panel.
 function FeaturedCars() {
     const [cars, setCars] = useState([]);
-    // Id of the car being booked right now, to show "Booking..." on its button
-    const [bookingId, setBookingId] = useState(null);
+    const [selectedVehicle, setSelectedVehicle] = useState(null);
     // { type: 'success' | 'error', text: string } or null
     const [notice, setNotice] = useState(null);
 
@@ -17,38 +17,31 @@ function FeaturedCars() {
             .catch(() => setCars([]));
     }, []);
 
-    // Books the car right away, the same way as the Book button on the fleet page.
+    // Opens the calendar modal to pick rental dates, same as on the fleet page.
     // Named like in Fleet.jsx, because the copied card calls handleBookVehicle(vehicle).
-    const handleBookVehicle = async (car) => {
-        if (car.is_rented || bookingId) {
+    const handleBookVehicle = (car) => {
+        if (car.is_rented) {
             return;
         }
-
-        setBookingId(car._id);
         setNotice(null);
+        setSelectedVehicle(car);
+    };
 
-        try {
-            const response = await fetch(`/api/vehicles/${car._id}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ is_rented: true })
-            });
-            const data = await response.json().catch(() => null);
+    const handleVehicleBooked = (updatedVehicle, booking) => {
+        const bookedId = updatedVehicle?._id ?? selectedVehicle?._id;
+        setCars((currentCars) => currentCars.map((item) => (
+            item._id === bookedId ? { ...item, is_rented: true } : item
+        )));
 
-            if (!response.ok) {
-                setNotice({ type: 'error', text: data?.message || 'Could not book the car.' });
-                return;
-            }
+        const carLabel =
+            booking?.carName ||
+            (selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : 'Vehicle');
+        const dateRange =
+            booking?.pickupDate && booking?.returnDate
+                ? ` (${booking.pickupDate} – ${booking.returnDate})`
+                : '';
 
-            setCars((currentCars) => currentCars.map((item) => (
-                item._id === car._id ? { ...item, is_rented: true } : item
-            )));
-            setNotice({ type: 'success', text: `${car.make} ${car.model} is booked!` });
-        } catch {
-            setNotice({ type: 'error', text: 'No connection to the server!' });
-        } finally {
-            setBookingId(null);
-        }
+        setNotice({ type: 'success', text: `${carLabel} is booked${dateRange}!` });
     };
 
     // Nothing to show: the section is off, no car is featured, or the server did not answer
@@ -86,8 +79,7 @@ function FeaturedCars() {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {cars.map((vehicle) => {
                     const vehicleId = vehicle._id ?? vehicle.id;
-                    const isBookingThis = bookingId === vehicleId;
-                    const isUnavailable = Boolean(vehicle.is_rented) || isBookingThis;
+                    const isUnavailable = Boolean(vehicle.is_rented);
 
                     return (
                         <article
@@ -164,11 +156,9 @@ function FeaturedCars() {
                                                 : 'cursor-pointer bg-primary text-on-primary hover:bg-primary-hover'
                                         }`}
                                     >
-                                        {isBookingThis
-                                            ? 'Booking...'
-                                            : vehicle.is_rented
-                                                ? 'Unavailable'
-                                                : 'Book'}
+                                        {vehicle.is_rented
+                                            ? 'Unavailable'
+                                            : 'Book'}
                                     </button>
                                 </div>
                             </div>
@@ -176,6 +166,15 @@ function FeaturedCars() {
                     );
                 })}
             </div>
+
+            {selectedVehicle && (
+                <BookingModal
+                    key={selectedVehicle._id ?? selectedVehicle.id}
+                    vehicle={selectedVehicle}
+                    onClose={() => setSelectedVehicle(null)}
+                    onBooked={handleVehicleBooked}
+                />
+            )}
         </section>
     );
 }

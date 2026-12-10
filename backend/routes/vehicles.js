@@ -7,6 +7,57 @@ const CarImage = require("../models/CarImage");
 
 const router = express.Router();
 
+const SHORT_MONTHS = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function parseISODate(dateStr) {
+    if (typeof dateStr !== "string" || !ISO_DATE_RE.test(dateStr)) {
+        return null;
+    }
+    const [year, month, day] = dateStr.split("-").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return null;
+    }
+    return { year, month, day, utcMs: date.getTime() };
+}
+
+function getTodayISODate() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function formatBookingDate(parsedDate, timeStr) {
+    const day = String(parsedDate.day).padStart(2, "0");
+    const month = SHORT_MONTHS[parsedDate.month - 1];
+    return `${day} ${month} ${parsedDate.year}, ${timeStr}`;
+}
+
+async function generateBookingNumber() {
+    const year = new Date().getFullYear();
+    for (let attempt = 0; attempt < 10; attempt++) {
+        const randomNum = Math.floor(1000 + Math.random() * 9000);
+        const candidate = `BK-${year}-${randomNum}`;
+        const exists = await Booking.exists({ bookingNumber: candidate });
+        if (!exists) {
+            return candidate;
+        }
+    }
+    return `BK-${year}-${Date.now().toString().slice(-6)}`;
+}
+
 router.get("/", async (req, res) => {
     try {
         const { fuel, maxPrice, sort } = req.query;
@@ -61,55 +112,145 @@ router.patch("/:id", authMiddleware, async (req, res) => {
             return res.status(400).json({ message: "Nieprawidlowe ID pojazdu" });
         }
 
-        const vehicle = await Vehicle.findById(id);
-        if (!vehicle) {
+        const {
+            pickupDate,
+            returnDate,
+            pickupTime = "10:00",
+            returnTime = "18:00",
+            pickupLocation,
+            returnLocation
+        } = req.body || {};
+
+        const parsedPickup = parseISODate(pickupDate);
+        const parsedReturn = parseISODate(returnDate);
+
+        if (!parsedPickup || !parsedReturn) {
+            return res.status(400).json({
+                message: "Wybierz prawidlowa date odbioru i zwrotu pojazdu."
+            });
+        }
+
+        const todayISO = getTodayISODate();
+        if (pickupDate < todayISO) {
+            return res.status(400).json({
+                message: "Data odbioru nie moze byc w przeszlosci."
+            });
+        }
+
+        if (returnDate < pickupDate) {
+            return res.status(400).json({
+                message: "Data zwrotu nie moze byc wczesniejsza niz data odbioru."
+            });
+        }
+
+        const safePickupTime = TIME_RE.test(pickupTime) ? pickupTime : "10:00";
+        const safeReturnTime = TIME_RE.test(returnTime) ? returnTime : "18:00";
+
+        if (returnDate === pickupDate && safeReturnTime <= safePickupTime) {
+            return res.status(400).json({
+                message: "Godzina zwrotu musi byc pozniejsza niz godzina odbioru."
+            });
+        }
+
+        const existingVehicle = await Vehicle.findById(id);
+        if (!existingVehicle) {
             return res.status(404).json({ message: "Nie znaleziono pojazdu" });
         }
 
-        if (vehicle.is_rented) {
+        if (existingVehicle.is_rented) {
             return res.status(400).json({ message: "Ten pojazd jest już wypożyczony" });
         }
 
-        vehicle.is_rented = true;
-        await vehicle.save();
+        // Atomically mark vehicle as rented to prevent race conditions
+        const vehicle = await Vehicle.findOneAndUpdate(
+            { _id: id, is_rented: { $ne: true } },
+            { $set: { is_rented: true } },
+            { new: true }
+        );
 
-        // Create a matching Booking document for the authenticated user
-        const randomNum = Math.floor(1000 + Math.random() * 9000);
-        const bookingNumber = `BK-${new Date().getFullYear()}-${randomNum}`;
+        if (!vehicle) {
+            return res.status(400).json({ message: "Ten pojazd jest już wypożyczony" });
+        }
 
-        const specs = [
-            vehicle.fuel_type || null,
-            vehicle.doors ? `${vehicle.doors} doors` : null,
-            vehicle.avg_fuel_consumption ? `${vehicle.avg_fuel_consumption} L/100km` : null,
-            vehicle.mileage ? `${vehicle.mileage.toLocaleString()} km` : null
-        ].filter(Boolean);
+        try {
+            const diffDays = Math.round((parsedReturn.utcMs - parsedPickup.utcMs) / MS_PER_DAY);
+            const rentalDays = Math.max(1, diffDays);
+            const duration = rentalDays === 1 ? "1 day" : `${rentalDays} days`;
 
-        const newBooking = await Booking.create({
-            userId: req.userId,
-            vehicleId: vehicle._id,
-            bookingNumber,
-            carName: `${vehicle.make} ${vehicle.model}`,
-            category: vehicle.fuel_type || null,
-            plate: null,
-            image: null,
-            status: "active",
-            statusLabel: "Active",
-            pickupDate: null,
-            pickupLocation: null,
-            returnDate: null,
-            returnLocation: null,
-            duration: null,
-            dailyRate: vehicle.daily_rate ? `${vehicle.daily_rate} PLN` : null,
-            totalPrice: null,
-            paymentStatus: null,
-            specs: specs.length > 0 ? specs : null,
-            details: null
-        });
+            const dailyRateNumber = Number(vehicle.daily_rate) || 0;
+            const dailyRate = dailyRateNumber > 0 ? `${dailyRateNumber} PLN` : null;
+            const totalPrice = dailyRateNumber > 0 ? `${dailyRateNumber * rentalDays} PLN` : null;
 
-        res.json({
-            ...vehicle.toObject(),
-            booking: newBooking
-        });
+            const isStartingToday = pickupDate === todayISO;
+            const status = isStartingToday ? "active" : "upcoming";
+            const statusLabel = isStartingToday ? "Active" : "Confirmed";
+
+            const mainImage = await CarImage.findOne({
+                vehicle_id: vehicle._id,
+                is_main: true
+            });
+            const image = mainImage?.image_url || vehicle.image_url || null;
+
+            const bookingNumber = await generateBookingNumber();
+
+            const normalizedPickupLocation =
+                typeof pickupLocation === "string" && pickupLocation.trim()
+                    ? pickupLocation.trim()
+                    : "Warsaw City Center (Złota 44)";
+            const normalizedReturnLocation =
+                typeof returnLocation === "string" && returnLocation.trim()
+                    ? returnLocation.trim()
+                    : normalizedPickupLocation;
+
+            const specs = [
+                vehicle.transmission || null,
+                vehicle.fuel_type || null,
+                vehicle.doors ? `${vehicle.doors} doors` : null,
+                vehicle.avg_fuel_consumption ? `${vehicle.avg_fuel_consumption} L/100km` : null
+            ].filter(Boolean);
+
+            if (specs.length < 4 && vehicle.mileage) {
+                specs.push(`${vehicle.mileage.toLocaleString()} km`);
+            }
+
+            const newBooking = await Booking.create({
+                userId: req.userId,
+                vehicleId: vehicle._id,
+                bookingNumber,
+                carName: `${vehicle.make} ${vehicle.model}`,
+                category: vehicle.fuel_type || null,
+                plate: vehicle.plate || null,
+                image,
+                status,
+                statusLabel,
+                pickupDate: formatBookingDate(parsedPickup, safePickupTime),
+                pickupLocation: normalizedPickupLocation,
+                returnDate: formatBookingDate(parsedReturn, safeReturnTime),
+                returnLocation: normalizedReturnLocation,
+                duration,
+                dailyRate,
+                totalPrice,
+                paymentStatus: "Paid Online",
+                specs: specs.length > 0 ? specs : null,
+                details: {
+                    insurance: "Standard CDW & Theft Protection",
+                    deposit: "1,000 PLN (refundable)",
+                    mileage: "Unlimited km",
+                    extras: ["24/7 Roadside Assistance", "Free cancellation up to 24h"],
+                    support: "+48 22 000 00 00 (24/7)"
+                }
+            });
+
+            return res.json({
+                ...vehicle.toObject(),
+                image_url: image || "",
+                booking: newBooking
+            });
+        } catch (bookingError) {
+            // Roll back vehicle availability if creating the booking document fails
+            await Vehicle.findByIdAndUpdate(vehicle._id, { $set: { is_rented: false } }).catch(() => {});
+            throw bookingError;
+        }
     } catch (error) {
         console.error("Blad rezerwacji pojazdu:", error);
         res.status(500).json({ message: "Nie udalo sie zarezerwowac pojazdu" });
