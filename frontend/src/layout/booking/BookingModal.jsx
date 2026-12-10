@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Calendar, ChevronLeft, ChevronRight, Clock, MapPin, X } from 'lucide-react';
+import BookingCustomerForm from './BookingCustomerForm';
+import {
+    sanitizeBookingInput,
+    validateBookingCustomerForm,
+    validateBookingField,
+} from './bookingValidation';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTH_NAMES = [
@@ -96,6 +102,53 @@ function BookingModal({
     const defaultLoc = resolveInitialLocation(initialLocation);
     const [pickupLocation, setPickupLocation] = useState(defaultLoc);
     const [returnLocation, setReturnLocation] = useState(defaultLoc);
+
+    const [customerDetails, setCustomerDetails] = useState({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        driverLicenseNumber: '',
+        dateOfBirth: '',
+        streetAddress: '',
+        city: '',
+        postalCode: '',
+        notes: '',
+    });
+
+    const [customerErrors, setCustomerErrors] = useState({});
+    const [touchedFields, setTouchedFields] = useState({});
+
+    const handleCustomerDetailChange = (field, value) => {
+        const sanitized = sanitizeBookingInput(value);
+        setCustomerDetails((prev) => ({ ...prev, [field]: sanitized }));
+        setError('');
+
+        if (touchedFields[field] || customerErrors[field]) {
+            const fieldError = validateBookingField(field, sanitized);
+            setCustomerErrors((prev) => {
+                if (!fieldError) {
+                    const next = { ...prev };
+                    delete next[field];
+                    return next;
+                }
+                return { ...prev, [field]: fieldError };
+            });
+        }
+    };
+
+    const handleCustomerDetailBlur = (field) => {
+        setTouchedFields((prev) => ({ ...prev, [field]: true }));
+        const fieldError = validateBookingField(field, customerDetails[field]);
+        setCustomerErrors((prev) => {
+            if (!fieldError) {
+                const next = { ...prev };
+                delete next[field];
+                return next;
+            }
+            return { ...prev, [field]: fieldError };
+        });
+    };
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
@@ -217,6 +270,16 @@ function BookingModal({
             return;
         }
 
+        const { isValid, errors } = validateBookingCustomerForm(customerDetails);
+        if (!isValid) {
+            setCustomerErrors(errors);
+            setTouchedFields(
+                Object.keys(customerDetails).reduce((acc, key) => ({ ...acc, [key]: true }), {})
+            );
+            setError('Please fix the highlighted driver & contact details before confirming.');
+            return;
+        }
+
         const vehicleId = vehicle._id ?? vehicle.id;
         setIsSubmitting(true);
         setError('');
@@ -234,6 +297,7 @@ function BookingModal({
                     returnTime,
                     pickupLocation,
                     returnLocation,
+                    customerDetails,
                 }),
             });
 
@@ -604,11 +668,27 @@ function BookingModal({
                             </div>
                         </div>
 
+                        {/* Driver & Contact Details */}
+                        <BookingCustomerForm
+                            details={customerDetails}
+                            errors={customerErrors}
+                            onChange={handleCustomerDetailChange}
+                            onBlur={handleCustomerDetailBlur}
+                            disabled={isSubmitting}
+                        />
+
                         {/* Summary & Price Breakdown */}
                         <div className="rounded-xl border border-line-soft bg-surface-alt px-4 py-3.5">
                             {rentalSummary ? (
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="space-y-0.5 text-xs text-fg-muted">
+                                        <div>
+                                            Period:{' '}
+                                            <span className="font-semibold text-fg">
+                                                {formatDisplayDate(startDate)} ({pickupTime}) →{' '}
+                                                {formatDisplayDate(endDate)} ({returnTime})
+                                            </span>
+                                        </div>
                                         <div>
                                             Duration:{' '}
                                             <span className="font-semibold text-fg">
@@ -622,6 +702,14 @@ function BookingModal({
                                                 {vehicle.daily_rate} PLN / day
                                             </span>
                                         </div>
+                                        {customerDetails.email && (
+                                            <div>
+                                                Confirmation email:{' '}
+                                                <span className="font-medium text-link">
+                                                    {customerDetails.email}
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="text-right">
                                         <div className="text-[0.7rem] font-semibold tracking-wider text-fg-subtle uppercase">

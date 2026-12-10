@@ -4,6 +4,8 @@ const Vehicle = require("../models/Vehicle");
 const Booking = require("../models/Booking");
 const authMiddleware = require("../middleware/auth");
 const CarImage = require("../models/CarImage");
+const UserInfo = require("../models/UserInfo");
+const { sendBookingConfirmationEmail } = require("../utils/bookingMailer");
 
 const router = express.Router();
 
@@ -43,6 +45,10 @@ function formatBookingDate(parsedDate, timeStr) {
     const day = String(parsedDate.day).padStart(2, "0");
     const month = SHORT_MONTHS[parsedDate.month - 1];
     return `${day} ${month} ${parsedDate.year}, ${timeStr}`;
+}
+
+function cleanField(value) {
+    return typeof value === "string" ? value.replace(/[<>]/g, "").trim() : "";
 }
 
 async function generateBookingNumber() {
@@ -260,7 +266,8 @@ router.patch("/:id", authMiddleware, async (req, res) => {
             pickupTime = "10:00",
             returnTime = "18:00",
             pickupLocation,
-            returnLocation
+            returnLocation,
+            customerDetails
         } = req.body || {};
 
         const parsedPickup = parseISODate(pickupDate);
@@ -383,10 +390,45 @@ router.patch("/:id", authMiddleware, async (req, res) => {
                 }
             });
 
+            if (customerDetails && typeof customerDetails === "object") {
+                try {
+                    await UserInfo.create({
+                        userId: req.userId,
+                        bookingId: newBooking._id,
+                        vehicleId: vehicle._id,
+                        bookingNumber,
+                        carName: `${vehicle.make} ${vehicle.model}`,
+                        firstName: cleanField(customerDetails.firstName),
+                        lastName: cleanField(customerDetails.lastName),
+                        email: cleanField(customerDetails.email),
+                        phone: cleanField(customerDetails.phone),
+                        driverLicenseNumber: cleanField(customerDetails.driverLicenseNumber),
+                        dateOfBirth: cleanField(customerDetails.dateOfBirth),
+                        streetAddress: cleanField(customerDetails.streetAddress),
+                        city: cleanField(customerDetails.city),
+                        postalCode: cleanField(customerDetails.postalCode),
+                        notes: cleanField(customerDetails.notes),
+                    });
+                } catch (userInfoError) {
+                    console.error("Blad zapisu danych klienta do userInfo:", userInfoError);
+                }
+            }
+
+            let emailSent = false;
+            try {
+                emailSent = await sendBookingConfirmationEmail({
+                    booking: newBooking,
+                    customerDetails,
+                });
+            } catch (mailError) {
+                console.error("Blad wysylki maila potwierdzajacego rezerwacje:", mailError);
+            }
+
             return res.json({
                 ...vehicle.toObject(),
                 image_url: image || "",
-                booking: newBooking
+                booking: newBooking,
+                emailSent
             });
         } catch (bookingError) {
             // Roll back vehicle availability if creating the booking document fails

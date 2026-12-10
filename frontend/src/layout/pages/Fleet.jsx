@@ -332,9 +332,13 @@ function Fleet() {
                 ? ` (${booking.pickupDate} – ${booking.returnDate})`
                 : '';
 
+        const emailNotice = updatedVehicle?.emailSent
+            ? ' A confirmation has been sent to your email.'
+            : '';
+
         setBookingNotice({
             type: 'success',
-            text: `${carLabel} has been booked${dateRange}!`,
+            text: `${carLabel} has been booked${dateRange}!${emailNotice}`,
         });
     };
 

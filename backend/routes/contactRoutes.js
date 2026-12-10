@@ -16,13 +16,30 @@ const escapeHtml = (str) =>
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
 
-const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-        user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_APP_PASSWORD,
-    },
-});
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const mailUser = process.env.SMTP_USER || process.env.GMAIL_USER;
+const mailPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD;
+const mailTo = process.env.CONTACT_EMAIL_TO || mailUser;
+
+// Support any SMTP provider when SMTP_HOST is set, keeping Gmail env vars as fallback
+const transporter = process.env.SMTP_HOST
+    ? nodemailer.createTransport({
+          host: process.env.SMTP_HOST,
+          port: Number(process.env.SMTP_PORT) || 587,
+          secure: process.env.SMTP_SECURE === 'true',
+          auth: {
+              user: mailUser,
+              pass: mailPass,
+          },
+      })
+    : nodemailer.createTransport({
+          service: 'gmail',
+          auth: {
+              user: mailUser,
+              pass: mailPass,
+          },
+      });
 
 router.post('/', async (req, res) => {
     try {
@@ -47,6 +64,12 @@ router.post('/', async (req, res) => {
             });
         }
 
+        if (!EMAIL_REGEX.test(email.trim())) {
+            return res.status(400).json({
+                message: 'Podaj poprawny adres e-mail.',
+            });
+        }
+
         if (message.trim().length < 5 || message.trim().length > 300) {
             return res.status(400).json({
                 message: 'Wiadomość musi mieć od 5 do 300 znaków.',
@@ -59,8 +82,8 @@ router.post('/', async (req, res) => {
         const safeMessage = escapeHtml(message.trim()).replace(/\n/g, '<br />');
 
         await transporter.sendMail({
-            from: `"Cars-Rent Kontakt" <${process.env.GMAIL_USER}>`,
-            to: process.env.GMAIL_USER,
+            from: `"Cars-Rent Kontakt" <${mailUser}>`,
+            to: mailTo,
             replyTo: email.trim(),
             subject: `[Kontakt] ${subject.trim()}`,
             text: `Nowa wiadomość ze strony kontaktowej:\n\nImię i nazwisko: ${name.trim()}\nE-mail: ${email.trim()}\nTemat: ${subject.trim()}\n\nWiadomość:\n${message.trim()}`,
