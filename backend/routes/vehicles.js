@@ -104,7 +104,6 @@ router.get("/", async (req, res) => {
     }
 });
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function parseISODate(value) {
     if (!value) return null;
