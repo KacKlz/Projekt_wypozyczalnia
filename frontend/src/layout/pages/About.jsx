@@ -55,7 +55,7 @@ const SITE_SECTIONS = [
         accessStyle: 'bg-success/15 text-success-fg border-success/30',
         location: 'Top navigation bar ("About")',
         description:
-            'You are here. Complete guide to what is located across Cars-rent.pl, the car rental walkthrough placeholder, and FAQ.',
+            'You are here. Complete guide to what is located across cars-rent.pl, the car rental walkthrough placeholder, and FAQ.',
     },
     {
         name: 'Contact',
@@ -64,7 +64,7 @@ const SITE_SECTIONS = [
         accessStyle: 'bg-success/15 text-success-fg border-success/30',
         location: 'Top navigation bar ("Contact")',
         description:
-            'Customer support information and ways to reach the Cars-rent.pl team if you have questions or need help with a rental.',
+            'Customer support information and ways to reach the cars-rent.pl team if you have questions or need help with a rental.',
     },
     {
         name: 'My bookings',
@@ -89,7 +89,7 @@ const SITE_SECTIONS = [
 
 const FAQ_ITEMS = [
     {
-        question: 'Do I need an account to browse Cars-rent.pl?',
+        question: 'Do I need an account to browse cars-rent.pl?',
         answer: 'No. You can freely view Our fleet, About / How it works, and Contact without signing in. An account is required to access the Home page, book a car from Our fleet, and check My bookings.',
     },
     {
@@ -106,7 +106,7 @@ const FAQ_ITEMS = [
     },
     {
         question: 'What documents are needed to rent a car?',
-        answer: 'Typically you will need a valid driver\'s license, an ID card or passport, and a payment method in the driver\'s name. Exact Cars-rent.pl requirements will be detailed in the "How to rent a car" guide above.',
+        answer: 'Typically you will need a valid driver\'s license, an ID card or passport, and a payment method in the driver\'s name. Exact cars-rent.pl requirements will be detailed in the "How to rent a car" guide above.',
     },
     {
         question: 'Can I change or cancel an existing booking?',
@@ -131,7 +131,7 @@ function About() {
                 </span>
                 <h1 className="mx-auto mb-4 max-w-3xl text-3xl leading-tight font-extrabold text-fg sm:text-5xl">
                     Everything you need to know about{' '}
-                    <span className="text-primary">Cars-rent.pl</span>
+                    <span className="text-primary">cars-rent.pl</span>
                 </h1>
                 <p className="mx-auto max-w-2xl text-base leading-relaxed text-fg-muted sm:text-lg">
                     Find where every section lives on the website, preview how renting a car works,
@@ -232,7 +232,7 @@ function About() {
                         What &amp; where on the website
                     </h2>
                     <p className="max-w-2xl text-sm text-fg-muted sm:text-base">
-                        A complete overview of every page on Cars-rent.pl, what you can do there,
+                        A complete overview of every page on cars-rent.pl, what you can do there,
                         and where to find it in the interface.
                     </p>
                 </div>
