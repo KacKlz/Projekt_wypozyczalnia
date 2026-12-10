@@ -75,10 +75,7 @@ function Contact() {
                 if (!trimmed) {
                     return 'Email address is required.';
                 }
-                if (!trimmed.includes('@') || !trimmed.includes('.com')) {
-                    return 'Email address must contain "@" and the ".com" domain.';
-                }
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
                 if (!emailRegex.test(trimmed)) {
                     return 'Please enter a valid email address.';
                 }

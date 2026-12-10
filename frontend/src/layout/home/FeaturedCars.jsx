@@ -41,7 +41,11 @@ function FeaturedCars() {
                 ? ` (${booking.pickupDate} – ${booking.returnDate})`
                 : '';
 
-        setNotice({ type: 'success', text: `${carLabel} is booked${dateRange}!` });
+        const emailNotice = updatedVehicle?.emailSent
+            ? ' A confirmation has been sent to your email.'
+            : '';
+
+        setNotice({ type: 'success', text: `${carLabel} is booked${dateRange}!${emailNotice}` });
     };
 
     // Nothing to show: the section is off, no car is featured, or the server did not answer
