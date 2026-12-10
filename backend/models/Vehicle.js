@@ -15,6 +15,10 @@ const vehicleSchema = new mongoose.Schema(
         is_rented: { type: Boolean, default: false },
         fuel_type: { type: String, trim: true },
         avg_fuel_consumption: { type: Number },
+        body_type: { type: String, trim: true },
+        generation: { type: String, trim: true },
+        transmission: { type: String, trim: true },
+        year: { type: Number },
     },
     { timestamps: true }
 );
