@@ -5,6 +5,150 @@ const authMiddleware = require("../middleware/auth");
 
 const router = express.Router();
 
+const SHORT_MONTHS = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const STATUS_SORT_ORDER = {
+    upcoming: 0,
+    active: 1,
+    completed: 2,
+    cancelled: 3
+};
+
+function toISODate(year, monthIndex, day) {
+    const m = String(monthIndex + 1).padStart(2, "0");
+    const d = String(day).padStart(2, "0");
+    return `${year}-${m}-${d}`;
+}
+
+function getTodayISODate() {
+    const now = new Date();
+    return toISODate(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function getTomorrowISODate() {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return toISODate(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
+}
+
+function parseISODate(dateStr) {
+    if (typeof dateStr !== "string" || !ISO_DATE_RE.test(dateStr)) {
+        return null;
+    }
+    const [year, month, day] = dateStr.split("-").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return null;
+    }
+    return { year, month, day, utcMs: date.getTime(), isoDate: dateStr };
+}
+
+function parseBookingDateTime(dateStr, defaultHour = 0, defaultMinute = 0) {
+    if (!dateStr || typeof dateStr !== "string") return null;
+    const trimmed = dateStr.trim();
+
+    // Format: "26 Nov 2026" or "26 Nov 2026, 10:00"
+    const displayMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:,\s*(\d{2}):(\d{2}))?$/);
+    if (displayMatch) {
+        const day = Number(displayMatch[1]);
+        const monthIndex = SHORT_MONTHS.findIndex(
+            (m) => m.toLowerCase() === displayMatch[2].toLowerCase()
+        );
+        const year = Number(displayMatch[3]);
+        const hasTime = displayMatch[4] !== undefined && displayMatch[5] !== undefined;
+        const hour = hasTime ? Number(displayMatch[4]) : defaultHour;
+        const minute = hasTime ? Number(displayMatch[5]) : defaultMinute;
+
+        if (monthIndex !== -1) {
+            const localDate = new Date(year, monthIndex, day, hour, minute, 0, 0);
+            if (
+                localDate.getFullYear() === year &&
+                localDate.getMonth() === monthIndex &&
+                localDate.getDate() === day
+            ) {
+                return {
+                    isoDate: toISODate(year, monthIndex, day),
+                    timestampMs: localDate.getTime(),
+                    hasTime
+                };
+            }
+        }
+    }
+
+    // Fallback: ISO format "YYYY-MM-DD" or "YYYY-MM-DD, HH:mm"
+    const isoMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})(?:[T,\s]+(\d{2}):(\d{2}))?/);
+    if (isoMatch) {
+        const parsed = parseISODate(isoMatch[1]);
+        if (parsed) {
+            const hasTime = isoMatch[2] !== undefined && isoMatch[3] !== undefined;
+            const hour = hasTime ? Number(isoMatch[2]) : defaultHour;
+            const minute = hasTime ? Number(isoMatch[3]) : defaultMinute;
+            const localDate = new Date(parsed.year, parsed.month - 1, parsed.day, hour, minute, 0, 0);
+            return {
+                isoDate: parsed.isoDate,
+                timestampMs: localDate.getTime(),
+                hasTime
+            };
+        }
+    }
+
+    // Last resort: native Date parse
+    const fallbackMs = Date.parse(trimmed);
+    if (!Number.isNaN(fallbackMs)) {
+        const d = new Date(fallbackMs);
+        return {
+            isoDate: toISODate(d.getFullYear(), d.getMonth(), d.getDate()),
+            timestampMs: fallbackMs,
+            hasTime: false
+        };
+    }
+
+    return null;
+}
+
+function formatBookingDate(parsedDate, timeStr) {
+    const day = String(parsedDate.day).padStart(2, "0");
+    const month = SHORT_MONTHS[parsedDate.month - 1];
+    return `${day} ${month} ${parsedDate.year}, ${timeStr}`;
+}
+
+function deriveStatusFromDates(booking, now = new Date()) {
+    if (booking.status === "cancelled" || booking.status === "completed") {
+        return booking.status;
+    }
+
+    const pickup = parseBookingDateTime(booking.pickupDate, 0, 0);
+    const ret = parseBookingDateTime(booking.returnDate, 23, 59);
+    const todayISO = toISODate(now.getFullYear(), now.getMonth(), now.getDate());
+    const nowMs = now.getTime();
+
+    if (ret) {
+        if (ret.isoDate < todayISO || (ret.isoDate === todayISO && ret.hasTime && nowMs > ret.timestampMs)) {
+            return "completed";
+        }
+    }
+
+    if (pickup) {
+        if (pickup.isoDate > todayISO) {
+            return "upcoming";
+        }
+        if (pickup.isoDate <= todayISO && (!ret || ret.isoDate >= todayISO)) {
+            return "active";
+        }
+    }
+
+    return booking.status || "upcoming";
+}
+
 function escapeRegex(text) {
     return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -113,7 +257,8 @@ router.get("/my", authMiddleware, async (req, res) => {
             return res.json(null);
         }
 
-        // Resolve missing vehicleId links from the cars collection and sync active bookings with vehicle.is_rented
+        // Resolve missing vehicleId links and sync booking status with scheduled dates & vehicle state
+        const now = new Date();
         await Promise.all(
             bookings.map(async (booking) => {
                 let vehicle =
@@ -131,7 +276,24 @@ router.get("/my", authMiddleware, async (req, res) => {
                     }
                 }
 
-                if (booking.status === "active" && vehicle && vehicle.is_rented === false) {
+                const derivedStatus = deriveStatusFromDates(booking, now);
+                if (derivedStatus !== booking.status) {
+                    booking.status = derivedStatus;
+                    booking.statusLabel =
+                        derivedStatus === "active" ? "Active" :
+                        derivedStatus === "upcoming" ? "Confirmed" :
+                        derivedStatus === "completed" ? "Completed" : booking.statusLabel;
+
+                    if (derivedStatus === "completed") {
+                        if (!booking.paymentStatus || booking.paymentStatus === "Paid Online") {
+                            booking.paymentStatus = "Settled & Invoiced";
+                        }
+                        if (vehicle && vehicle.is_rented) {
+                            await Vehicle.findByIdAndUpdate(vehicle._id, { $set: { is_rented: false } });
+                        }
+                    }
+                    dirty = true;
+                } else if (booking.status === "active" && vehicle && vehicle.is_rented === false) {
                     booking.status = "completed";
                     booking.statusLabel = "Completed";
                     if (!booking.paymentStatus || booking.paymentStatus === "Paid Online") {
@@ -145,6 +307,26 @@ router.get("/my", authMiddleware, async (req, res) => {
                 }
             })
         );
+
+        bookings.sort((a, b) => {
+            const rankA = STATUS_SORT_ORDER[a.status] ?? 99;
+            const rankB = STATUS_SORT_ORDER[b.status] ?? 99;
+            if (rankA !== rankB) return rankA - rankB;
+
+            const pickupA = parseBookingDateTime(a.pickupDate, 0, 0)?.timestampMs ?? null;
+            const pickupB = parseBookingDateTime(b.pickupDate, 0, 0)?.timestampMs ?? null;
+
+            if (a.status === "completed" || a.status === "cancelled") {
+                const endA = parseBookingDateTime(a.returnDate, 23, 59)?.timestampMs ?? pickupA ?? 0;
+                const endB = parseBookingDateTime(b.returnDate, 23, 59)?.timestampMs ?? pickupB ?? 0;
+                return endB - endA;
+            }
+
+            if (pickupA === null && pickupB === null) return 0;
+            if (pickupA === null) return 1;
+            if (pickupB === null) return -1;
+            return pickupA - pickupB;
+        });
 
         return res.json(bookings.map(formatBooking));
     } catch (error) {
@@ -276,6 +458,123 @@ router.patch("/:id/return", authMiddleware, async (req, res) => {
     } catch (error) {
         console.error("Blad oddawania pojazdu:", error);
         return res.status(500).json({ message: "Blad serwera podczas oddawania pojazdu" });
+    }
+});
+
+// PATCH /api/bookings/:id/dates - Modify dates (upcoming) or extend return date (active)
+router.patch("/:id/dates", authMiddleware, async (req, res) => {
+    try {
+        const identifier = req.params.id;
+        const {
+            pickupDate,
+            returnDate,
+            pickupTime = "10:00",
+            returnTime = "18:00"
+        } = req.body || {};
+
+        const booking = await Booking.findOne({
+            userId: req.userId,
+            $or: [
+                { bookingNumber: identifier },
+                ...(identifier.match(/^[0-9a-fA-F]{24}$/) ? [{ _id: identifier }] : [])
+            ]
+        }).populate("vehicleId");
+
+        if (!booking) {
+            return res.status(404).json({ message: "Reservation not found." });
+        }
+
+        if (booking.status === "cancelled" || booking.status === "completed") {
+            return res.status(400).json({
+                message: "Dates cannot be modified for a completed or cancelled reservation."
+            });
+        }
+
+        const tomorrowISO = getTomorrowISODate();
+        const parsedReturn = parseISODate(returnDate);
+        if (!parsedReturn) {
+            return res.status(400).json({
+                message: "Please select a valid return date."
+            });
+        }
+
+        if (returnDate < tomorrowISO) {
+            return res.status(400).json({
+                message: "You cannot select today or any previous day. Dates must start from tomorrow or later."
+            });
+        }
+
+        const safeReturnTime = TIME_RE.test(returnTime) ? returnTime : "18:00";
+        let parsedPickup = null;
+
+        if (booking.status === "active") {
+            const existingPickup = parseBookingDateTime(booking.pickupDate, 10, 0);
+            parsedPickup = existingPickup ? parseISODate(existingPickup.isoDate) : null;
+            if (parsedPickup && returnDate < parsedPickup.isoDate) {
+                return res.status(400).json({
+                    message: "Return date cannot be earlier than pick-up date."
+                });
+            }
+        } else {
+            parsedPickup = parseISODate(pickupDate);
+            if (!parsedPickup) {
+                return res.status(400).json({
+                    message: "Please select valid pick-up and return dates."
+                });
+            }
+
+            if (pickupDate < tomorrowISO) {
+                return res.status(400).json({
+                    message: "You cannot select today or any previous day. Dates must start from tomorrow or later."
+                });
+            }
+
+            if (returnDate < pickupDate) {
+                return res.status(400).json({
+                    message: "Return date cannot be earlier than pick-up date."
+                });
+            }
+
+            const safePickupTime = TIME_RE.test(pickupTime) ? pickupTime : "10:00";
+            if (returnDate === pickupDate && safeReturnTime <= safePickupTime) {
+                return res.status(400).json({
+                    message: "Return time must be later than pick-up time for a same-day rental."
+                });
+            }
+
+            booking.pickupDate = formatBookingDate(parsedPickup, safePickupTime);
+            booking.status = "upcoming";
+            booking.statusLabel = "Confirmed";
+        }
+
+        const diffDays = parsedPickup
+            ? Math.round((parsedReturn.utcMs - parsedPickup.utcMs) / MS_PER_DAY)
+            : 1;
+        const rentalDays = Math.max(1, diffDays);
+        const duration = rentalDays === 1 ? "1 day" : `${rentalDays} days`;
+
+        const vehicle = booking.vehicleId && typeof booking.vehicleId === "object" ? booking.vehicleId : null;
+        const parsedDailyRate = vehicle && vehicle.daily_rate != null
+            ? Number(vehicle.daily_rate)
+            : Number(String(booking.dailyRate || "").replace(/[^\d.]/g, ""));
+
+        booking.returnDate = formatBookingDate(parsedReturn, safeReturnTime);
+        booking.duration = duration;
+        if (!Number.isNaN(parsedDailyRate) && parsedDailyRate > 0) {
+            booking.totalPrice = `${parsedDailyRate * rentalDays} PLN`;
+        }
+
+        await booking.save();
+
+        return res.json({
+            message: booking.status === "active"
+                ? "Rental period extended successfully."
+                : "Reservation dates updated successfully.",
+            booking: formatBooking(booking)
+        });
+    } catch (error) {
+        console.error("Blad zmiany daty rezerwacji:", error);
+        return res.status(500).json({ message: "Server error while updating reservation dates." });
     }
 });
 
