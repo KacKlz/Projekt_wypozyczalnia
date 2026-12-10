@@ -276,7 +276,7 @@ function MyBookings() {
             return { total: 0, active: 0, upcoming: 0, completed: 0 };
         }
         return {
-            total: bookings.length,
+            total: bookings.filter((b) => b.status !== 'completed').length,
             active: bookings.filter((b) => b.status === 'active').length,
             upcoming: bookings.filter((b) => b.status === 'upcoming').length,
             completed: bookings.filter((b) => b.status === 'completed').length
@@ -290,7 +290,7 @@ function MyBookings() {
         const query = searchQuery.trim().toLowerCase();
         return bookings
             .filter((b) => {
-                const matchesTab = activeTab === 'all' ? true : b.status === activeTab;
+                const matchesTab = activeTab === 'all' ? b.status !== 'completed' : b.status === activeTab;
                 const matchesSearch =
                     query === '' ||
                     (b.carName && b.carName.toLowerCase().includes(query)) ||
@@ -467,7 +467,7 @@ function MyBookings() {
                         );
 
                         return (
-                            <div key={bookingKey} className="bg-surface border border-line-soft rounded-xl shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-card">
+                            <div key={bookingKey} className="group bg-surface border border-line-soft rounded-xl shadow-sm overflow-hidden transition-all duration-200 hover:shadow-card hover:border-line">
                                 {/* Card header */}
                                 <div className="flex items-center justify-between px-5 py-3.5 border-b border-fg/[0.06] bg-fg/[0.02]">
                                     <div className="flex items-center gap-3">
@@ -485,21 +485,27 @@ function MyBookings() {
                                 </div>
 
                                 {/* Main card content */}
-                                <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] lg:grid-cols-[260px_1fr_200px] gap-5 p-5">
+                                <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] lg:grid-cols-[280px_1fr_200px] gap-6 p-5 items-center">
                                     {/* Vehicle info */}
-                                    <div className="flex items-start gap-4">
-                                        {item.image && (
-                                            <img
-                                                src={item.image}
-                                                alt={item.carName || 'Vehicle'}
-                                                className="w-24 h-16 rounded-lg object-cover border border-line-soft shrink-0"
-                                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                            />
-                                        )}
+                                    <div className="flex flex-col gap-3">
+                                        <div className="relative flex h-36 w-full items-center justify-center overflow-hidden rounded-xl border border-line-soft bg-gradient-to-br from-slate-800 to-slate-900">
+                                            <div className="flex items-center justify-center text-slate-500/60">
+                                                <Icons.Car />
+                                            </div>
+                                            {item.image && (
+                                                <img
+                                                    src={item.image}
+                                                    alt={item.carName || 'Vehicle'}
+                                                    loading="lazy"
+                                                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                                />
+                                            )}
+                                        </div>
                                         <div className="flex flex-col gap-1">
                                             <h3 className="text-base font-bold text-fg leading-tight">{item.carName || 'Vehicle'}</h3>
                                             {(item.category || item.plate) && (
-                                                <span className="text-xs text-fg-muted">
+                                                <span className="text-xs text-fg-muted capitalize">
                                                     {[item.category, item.plate].filter(Boolean).join(' • ')}
                                                 </span>
                                             )}
@@ -519,45 +525,62 @@ function MyBookings() {
                                     </div>
 
                                     {/* Itinerary */}
-                                    <div className="flex flex-col gap-3 justify-center">
-                                        <div className="flex flex-col gap-0.5">
-                                            <span className="text-[0.65rem] uppercase tracking-widest text-fg-subtle font-semibold">Pick-up</span>
-                                            {item.pickupDate && (
-                                                <span className="flex items-center text-sm text-fg-secondary">
-                                                    <Icons.Calendar />
-                                                    {item.pickupDate}
-                                                </span>
+                                    {item.status !== 'completed' ? (
+                                        <div className="flex flex-col gap-3 justify-center">
+                                            {(item.pickupDate || item.pickupLocation) && (
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="text-[0.65rem] uppercase tracking-widest text-fg-subtle font-semibold">Pick-up</span>
+                                                    {item.pickupDate && (
+                                                        <span className="flex items-center text-sm text-fg-secondary">
+                                                            <Icons.Calendar />
+                                                            {item.pickupDate}
+                                                        </span>
+                                                    )}
+                                                    {item.pickupLocation && (
+                                                        <span className="flex items-center text-xs text-fg-muted">
+                                                            <Icons.MapPin />
+                                                            {item.pickupLocation}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             )}
-                                            {item.pickupLocation && (
-                                                <span className="flex items-center text-xs text-fg-muted">
-                                                    <Icons.MapPin />
-                                                    {item.pickupLocation}
-                                                </span>
+
+                                            {item.duration && (
+                                                <div className="self-start px-2.5 py-1 rounded-md bg-primary/10 text-link text-xs font-semibold">
+                                                    Rental duration: {item.duration}
+                                                </div>
+                                            )}
+
+                                            {(item.returnDate || item.returnLocation) && (
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="text-[0.65rem] uppercase tracking-widest text-fg-subtle font-semibold">Drop-off</span>
+                                                    {item.returnDate && (
+                                                        <span className="flex items-center text-sm text-fg-secondary">
+                                                            <Icons.Calendar />
+                                                            {item.returnDate}
+                                                        </span>
+                                                    )}
+                                                    {item.returnLocation && (
+                                                        <span className="flex items-center text-xs text-fg-muted">
+                                                            <Icons.MapPin />
+                                                            {item.returnLocation}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             )}
                                         </div>
-
-                                        {item.duration && (
-                                            <div className="self-start px-2.5 py-1 rounded-md bg-primary/10 text-link text-xs font-semibold">
-                                                Rental duration: {item.duration}
-                                            </div>
-                                        )}
-
-                                        <div className="flex flex-col gap-0.5">
-                                            <span className="text-[0.65rem] uppercase tracking-widest text-fg-subtle font-semibold">Drop-off</span>
-                                            {item.returnDate && (
-                                                <span className="flex items-center text-sm text-fg-secondary">
-                                                    <Icons.Calendar />
-                                                    {item.returnDate}
-                                                </span>
+                                    ) : (
+                                        <div className="flex flex-col gap-2 justify-center">
+                                            {item.duration && (
+                                                <div className="self-start px-2.5 py-1 rounded-md bg-primary/10 text-link text-xs font-semibold">
+                                                    Rental duration: {item.duration}
+                                                </div>
                                             )}
-                                            {item.returnLocation && (
-                                                <span className="flex items-center text-xs text-fg-muted">
-                                                    <Icons.MapPin />
-                                                    {item.returnLocation}
-                                                </span>
-                                            )}
+                                            <span className="text-xs text-fg-muted">
+                                                This reservation has been completed.
+                                            </span>
                                         </div>
-                                    </div>
+                                    )}
 
                                     {/* Pricing */}
                                     <div className="flex flex-row items-center gap-3 md:col-span-2 lg:col-span-1 lg:flex-col lg:items-end lg:justify-center">

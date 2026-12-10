@@ -1,6 +1,7 @@
 const express = require("express");
 const Booking = require("../models/Booking");
 const Vehicle = require("../models/Vehicle");
+const CarImage = require("../models/CarImage");
 const authMiddleware = require("../middleware/auth");
 
 const router = express.Router();
@@ -165,7 +166,7 @@ async function findVehicleByCarName(carName) {
 }
 
 // Helper to format a booking - returns actual database values or null if missing
-function formatBooking(doc) {
+function formatBooking(doc, resolvedImage = null) {
     if (!doc) return null;
 
     const formattedCreated = doc.createdAt
@@ -216,7 +217,7 @@ function formatBooking(doc) {
         carName,
         category,
         plate: doc.plate || null,
-        image: doc.image || null,
+        image: resolvedImage || vehicle?.image_url || doc.image || null,
         status: doc.status || null,
         statusLabel: doc.statusLabel || (
             doc.status === "active" ? "Active" :
@@ -243,6 +244,39 @@ function formatBooking(doc) {
               }
             : null
     };
+}
+
+async function getVehicleImageMap(bookings) {
+    const vehicleIds = bookings
+        .map((b) => (b.vehicleId && typeof b.vehicleId === "object" ? b.vehicleId._id : b.vehicleId))
+        .filter(Boolean);
+
+    if (vehicleIds.length === 0) return new Map();
+
+    const images = await CarImage.find({ vehicle_id: { $in: vehicleIds } })
+        .sort({ is_main: -1, sort_order: 1 })
+        .lean();
+
+    const imageMap = new Map();
+    for (const img of images) {
+        const key = String(img.vehicle_id);
+        if (!imageMap.has(key) && img.image_url) {
+            imageMap.set(key, img.image_url);
+        }
+    }
+    return imageMap;
+}
+
+async function formatBookingWithImage(doc) {
+    const vehicleId = doc?.vehicleId && typeof doc.vehicleId === "object"
+        ? doc.vehicleId._id
+        : doc?.vehicleId;
+    if (!vehicleId) return formatBooking(doc);
+
+    const imgDoc = await CarImage.findOne({ vehicle_id: vehicleId })
+        .sort({ is_main: -1, sort_order: 1 })
+        .lean();
+    return formatBooking(doc, imgDoc?.image_url || null);
 }
 
 // GET /api/bookings/my - Fetch current user's bookings from database (returns null if empty)
@@ -328,7 +362,17 @@ router.get("/my", authMiddleware, async (req, res) => {
             return pickupA - pickupB;
         });
 
-        return res.json(bookings.map(formatBooking));
+        const imageMap = await getVehicleImageMap(bookings);
+
+        return res.json(
+            bookings.map((booking) => {
+                const vehicleId = booking.vehicleId && typeof booking.vehicleId === "object"
+                    ? booking.vehicleId._id
+                    : booking.vehicleId;
+                const resolvedImage = vehicleId ? imageMap.get(String(vehicleId)) || null : null;
+                return formatBooking(booking, resolvedImage);
+            })
+        );
     } catch (error) {
         console.error("Blad pobierania rezerwacji:", error);
         return res.status(500).json({ message: "Blad serwera podczas pobierania rezerwacji" });
@@ -389,7 +433,7 @@ router.patch("/:id/cancel", authMiddleware, async (req, res) => {
 
         return res.json({
             message: "Rezerwacja zostala anulowana",
-            booking: formatBooking(booking)
+            booking: await formatBookingWithImage(booking)
         });
     } catch (error) {
         console.error("Blad anulowania rezerwacji:", error);
@@ -453,7 +497,7 @@ router.patch("/:id/return", authMiddleware, async (req, res) => {
 
         return res.json({
             message: "Pojazd zostal pomyslnie zwrocony. Wypozyczenie zakonczone.",
-            booking: formatBooking(booking)
+            booking: await formatBookingWithImage(booking)
         });
     } catch (error) {
         console.error("Blad oddawania pojazdu:", error);
@@ -570,7 +614,7 @@ router.patch("/:id/dates", authMiddleware, async (req, res) => {
             message: booking.status === "active"
                 ? "Rental period extended successfully."
                 : "Reservation dates updated successfully.",
-            booking: formatBooking(booking)
+            booking: await formatBookingWithImage(booking)
         });
     } catch (error) {
         console.error("Blad zmiany daty rezerwacji:", error);
