@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import BookingModal from '../booking/BookingModal';
 
 const API_URL = '/api/vehicles';
+const SEARCH_STORAGE_KEY = 'fleet_booking_search_state_v1';
+
+
 const ITEMS_PER_PAGE = 6;
 const BODY_TYPES = ['Hatchback', 'Sedan', 'Liftback'];
 const PICKUP_LOCATIONS = [
@@ -13,29 +16,63 @@ const PICKUP_LOCATIONS = [
     'Wroclaw',
 ];
 const CITY_DISTRICTS = {
-    Warsaw: ['City Center', 'Chopin Airport'],
-    Krakow: ['City Center', 'Balice Airport'],
-    Gdansk: ['City Center', 'Lech Walesa Airport'],
-    Wroclaw: ['City Center', 'Strachowice Airport'],
+    Warsaw: [
+        'City Center (Złota 44)',
+        'Chopin Airport (WAW)',
+    ],
+    Krakow: [
+        'City Center',
+        'Balice Airport (KRK)',
+    ],
+    Gdansk: [
+        'City Center',
+        'Lech Walesa Airport (GDN)',
+    ],
+    Wroclaw: [
+        'City Center',
+        'Strachowice Airport (WRO)',
+    ],
 };
 
+function readSavedSearchState() {
+    try {
+        const raw = sessionStorage.getItem(SEARCH_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.activeBookingSearch) return null;
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
 function Fleet() {
+    const savedSearch = useMemo(() => readSavedSearchState(), []);
+
     const [sortBy, setSortBy] = useState('price-asc');
     const [searchQuery, setSearchQuery] = useState('');
-    const [vehicles, setVehicles] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [vehicles, setVehicles] = useState(() =>
+        Array.isArray(savedSearch?.vehicles) ? savedSearch.vehicles : []
+    );
+    const [loading, setLoading] = useState(!savedSearch);
     const [error, setError] = useState('');
     const [bookingNotice, setBookingNotice] = useState(null);
     const [selectedVehicle, setSelectedVehicle] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
 
-    // Stan wyszukiwarki w sekcji hero (miasto + rejon + daty)
-    const [pickupLocation, setPickupLocation] = useState(PICKUP_LOCATIONS[0]);
-    const [pickupDistrict, setPickupDistrict] = useState('');
-    const [pickupDate, setPickupDate] = useState('');
-    const [returnDate, setReturnDate] = useState('');
+    // Stan wyszukiwarki w sekcji hero (miasto + dzielnica/rejon + daty)
+    const [pickupLocation, setPickupLocation] = useState(
+        savedSearch?.pickupLocation || PICKUP_LOCATIONS[0]
+    );
+    const [pickupDistrict, setPickupDistrict] = useState(
+        savedSearch?.pickupDistrict || ''
+    );
+    const [pickupDate, setPickupDate] = useState(savedSearch?.pickupDate || '');
+    const [returnDate, setReturnDate] = useState(savedSearch?.returnDate || '');
     const [searchError, setSearchError] = useState('');
-    const [activeBookingSearch, setActiveBookingSearch] = useState(null);
+    const [activeBookingSearch, setActiveBookingSearch] = useState(
+        savedSearch?.activeBookingSearch || null
+    );
 
     // Stan roboczy (to, co użytkownik aktualnie ustawia w panelu)
     const [draftBodyTypes, setDraftBodyTypes] = useState([]);
@@ -73,41 +110,52 @@ function Fleet() {
         return Math.max(100, Math.ceil(max / 50) * 50);
     }, [vehicles]);
 
-    useEffect(() => {
-        const controller = new AbortController();
+    const fetchAllVehicles = useCallback(async (signal) => {
+        setLoading(true);
+        setError('');
 
-        async function fetchVehicles() {
-            setLoading(true);
-            setError('');
-
-            try {
-                const response = await fetch(API_URL, { signal: controller.signal });
-                if (!response.ok) {
-                    throw new Error('Failed to load vehicles');
-                }
-                const data = await response.json();
-                const list = Array.isArray(data) ? data : [];
-                setVehicles(list);
-                setCurrentPage(1);
-
-                if (list.length > 0) {
-                    const max = Math.max(...list.map((v) => Number(v.daily_rate) || 0));
-                    const roundedMax = Math.max(100, Math.ceil(max / 50) * 50);
-                    setDraftMaxPrice(roundedMax);
-                    setAppliedFilters((prev) => ({ ...prev, maxPrice: roundedMax }));
-                }
-            } catch (err) {
-                if (err.name !== 'AbortError') {
-                    setError('Could not load vehicles from the server.');
-                }
-            } finally {
-                setLoading(false);
+        try {
+            const response = await fetch(API_URL, { signal });
+            if (!response.ok) {
+                throw new Error('Failed to load vehicles');
             }
+            const data = await response.json();
+            const list = Array.isArray(data) ? data : [];
+            setVehicles(list);
+            setCurrentPage(1);
+
+            if (list.length > 0) {
+                const max = Math.max(...list.map((v) => Number(v.daily_rate) || 0));
+                const roundedMax = Math.max(100, Math.ceil(max / 50) * 50);
+                setDraftMaxPrice(roundedMax);
+                setAppliedFilters((prev) => ({ ...prev, maxPrice: roundedMax }));
+            }
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                setError('Could not load vehicles from the server.');
+            }
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (savedSearch?.activeBookingSearch) {
+            if (Array.isArray(savedSearch.vehicles) && savedSearch.vehicles.length > 0) {
+                const max = Math.max(
+                    ...savedSearch.vehicles.map((v) => Number(v.daily_rate) || 0)
+                );
+                const roundedMax = Math.max(100, Math.ceil(max / 50) * 50);
+                setDraftMaxPrice(roundedMax);
+                setAppliedFilters((prev) => ({ ...prev, maxPrice: roundedMax }));
+            }
+            return;
         }
 
-        fetchVehicles();
+        const controller = new AbortController();
+        fetchAllVehicles(controller.signal);
         return () => controller.abort();
-    }, []);
+    }, [fetchAllVehicles, savedSearch]);
 
     const handleCityChange = (e) => {
         const nextCity = e.target.value;
@@ -115,7 +163,7 @@ function Fleet() {
         setPickupDistrict('');
     };
 
-    const handleHeroSearch = (e) => {
+    const handleHeroSearch = async (e) => {
         e.preventDefault();
         setSearchError('');
 
@@ -124,21 +172,110 @@ function Fleet() {
             return;
         }
 
-        let rentalDays = null;
-        if (pickupDate && returnDate) {
-            const diffMs = new Date(returnDate) - new Date(pickupDate);
-            rentalDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+        if ((pickupDate && !returnDate) || (!pickupDate && returnDate)) {
+            setSearchError('Please select both pickup and return dates.');
+            return;
         }
 
-        setActiveBookingSearch({
-            location: pickupLocation,
-            district: pickupDistrict,
-            pickupDate,
-            returnDate,
-            rentalDays,
-        });
-        setCurrentPage(1);
-        document.getElementById('fleet-section')?.scrollIntoView({ behavior: 'smooth' });
+        setLoading(true);
+        setError('');
+
+        try {
+            const params = new URLSearchParams();
+            if (pickupLocation && pickupLocation !== 'Any') {
+                params.set('city', pickupLocation);
+            }
+            if (pickupDistrict) {
+                params.set('district', pickupDistrict);
+            }
+            if (pickupDate) {
+                params.set('pickupDate', pickupDate);
+            }
+            if (returnDate) {
+                params.set('returnDate', returnDate);
+            }
+
+            const queryString = params.toString();
+            const searchUrl = queryString ? `${API_URL}/search?${queryString}` : API_URL;
+            const response = await fetch(searchUrl);
+
+            if (!response.ok) {
+                throw new Error('Search failed');
+            }
+
+            const data = await response.json();
+            const list = Array.isArray(data) ? data : [];
+            setVehicles(list);
+
+            let rentalDays = null;
+            if (pickupDate && returnDate) {
+                const diffMs = new Date(returnDate) - new Date(pickupDate);
+                rentalDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+            }
+
+            const nextSearch = {
+                location: pickupLocation,
+                district: pickupDistrict,
+                pickupDate,
+                returnDate,
+                rentalDays,
+            };
+
+            setActiveBookingSearch(nextSearch);
+            setCurrentPage(1);
+
+            try {
+                sessionStorage.setItem(
+                    SEARCH_STORAGE_KEY,
+                    JSON.stringify({
+                        pickupLocation,
+                        pickupDistrict,
+                        pickupDate,
+                        returnDate,
+                        activeBookingSearch: nextSearch,
+                        vehicles: list,
+                    })
+                );
+            } catch {
+                // Ignorujemy błąd zapisu w sessionStorage
+            }
+
+            document.getElementById('fleet-section')?.scrollIntoView({ behavior: 'smooth' });
+        } catch (err) {
+            console.error('Hero search error:', err);
+            setError('Could not search available vehicles.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleResetSearchForm = async () => {
+        setPickupLocation(PICKUP_LOCATIONS[0]);
+        setPickupDistrict('');
+        setPickupDate('');
+        setReturnDate('');
+        setSearchError('');
+
+        try {
+            sessionStorage.removeItem(SEARCH_STORAGE_KEY);
+        } catch {
+            // Ignorujemy błąd usuwania z sessionStorage
+        }
+
+        if (activeBookingSearch) {
+            setActiveBookingSearch(null);
+            await fetchAllVehicles();
+        }
+    };
+
+    const handleClearBookingSearch = async () => {
+        setActiveBookingSearch(null);
+        try {
+            sessionStorage.removeItem(SEARCH_STORAGE_KEY);
+        } catch {
+            // Ignorujemy błąd usuwania z sessionStorage
+        }
+        await fetchAllVehicles();
     };
 
     const handleBookVehicle = (vehicle) => {
@@ -148,20 +285,48 @@ function Fleet() {
     };
 
     const handleVehicleBooked = (updatedVehicle, booking) => {
-        const bookedId = updatedVehicle?._id ?? updatedVehicle?.id ?? selectedVehicle?._id ?? selectedVehicle?.id;
+        const bookedId =
+            updatedVehicle?._id ??
+            updatedVehicle?.id ??
+            selectedVehicle?._id ??
+            selectedVehicle?.id;
 
-        setVehicles((prev) =>
-            prev.map((item) => {
+        setVehicles((prev) => {
+            const nextList = prev.map((item) => {
                 const itemId = item._id ?? item.id;
+
                 return itemId === bookedId
                     ? { ...item, ...(updatedVehicle || {}), is_rented: true }
                     : item;
-            })
-        );
+            });
+
+            if (activeBookingSearch) {
+                try {
+                    sessionStorage.setItem(
+                        SEARCH_STORAGE_KEY,
+                        JSON.stringify({
+                            pickupLocation,
+                            pickupDistrict,
+                            pickupDate,
+                            returnDate,
+                            activeBookingSearch,
+                            vehicles: nextList,
+                        })
+                    );
+                } catch {
+                    // Ignorujemy błąd zapisu w sessionStorage
+                }
+            }
+
+            return nextList;
+        });
 
         const carLabel =
             booking?.carName ||
-            (selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : 'Vehicle');
+            (selectedVehicle
+                ? `${selectedVehicle.make} ${selectedVehicle.model}`
+                : 'Vehicle');
+
         const dateRange =
             booking?.pickupDate && booking?.returnDate
                 ? ` (${booking.pickupDate} – ${booking.returnDate})`
@@ -206,7 +371,6 @@ function Fleet() {
             fuelType: '',
             maxPrice: highestVehiclePrice,
         });
-        setActiveBookingSearch(null);
         setCurrentPage(1);
     };
 
@@ -214,9 +378,6 @@ function Fleet() {
         const normalizedQuery = searchQuery.trim().toLowerCase();
 
         return vehicles.filter((vehicle) => {
-            const availabilityMatch =
-                !activeBookingSearch || !Boolean(vehicle.is_rented);
-
             const searchableText = [
                 vehicle.make,
                 vehicle.model,
@@ -252,7 +413,6 @@ function Fleet() {
             const priceMatch = Number(vehicle.daily_rate) <= appliedFilters.maxPrice;
 
             return (
-                availabilityMatch &&
                 searchMatch &&
                 bodyTypeMatch &&
                 doorsMatch &&
@@ -261,7 +421,7 @@ function Fleet() {
                 priceMatch
             );
         });
-    }, [vehicles, searchQuery, appliedFilters, activeBookingSearch]);
+    }, [vehicles, searchQuery, appliedFilters]);
 
     const sortedVehicles = useMemo(() => {
         return [...filteredVehicles].sort((a, b) => {
@@ -342,9 +502,18 @@ function Fleet() {
                     onSubmit={handleHeroSearch}
                     className="rounded-2xl border border-white/10 bg-[#111827] p-6 shadow-xl sm:p-7"
                 >
-                    <h2 className="mb-5 text-xl font-bold text-white">
-                        Find a car
-                    </h2>
+                    <div className="mb-5 flex items-center justify-between">
+                        <h2 className="text-xl font-bold text-white">
+                            Find a car
+                        </h2>
+                        <button
+                            type="button"
+                            onClick={handleResetSearchForm}
+                            className="cursor-pointer text-xs font-medium text-slate-400 transition hover:text-white"
+                        >
+                            Reset
+                        </button>
+                    </div>
 
                     <div>
                         <div>
@@ -368,7 +537,7 @@ function Fleet() {
                             </select>
                         </div>
 
-                        {/* Płynnie rozwijane pole wyboru rejonu */}
+                        {/* Płynnie rozwijane pole wyboru dzielnicy/rejonu */}
                         <div
                             className={`grid transition-all duration-300 ease-out ${
                                 availableDistricts.length > 0
@@ -485,7 +654,7 @@ function Fleet() {
                                     }`}
                                 <button
                                     type="button"
-                                    onClick={() => setActiveBookingSearch(null)}
+                                    onClick={handleClearBookingSearch}
                                     className="cursor-pointer font-semibold text-blue-400 hover:underline"
                                 >
                                     Show all
@@ -564,7 +733,7 @@ function Fleet() {
                             </button>
                         </div>
 
-                       {/* Body type - Checkboxy */}
+                        {/* Body type - Checkboxy */}
                         <div className="mb-5">
                             <p className="mb-2.5 text-sm font-medium text-white">
                                 Body type

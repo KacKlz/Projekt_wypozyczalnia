@@ -104,6 +104,149 @@ router.get("/", async (req, res) => {
     }
 });
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function parseISODate(value) {
+    if (!value) return null;
+
+    const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!match) return null;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+
+    const utcMs = Date.UTC(year, month - 1, day);
+    const parsed = new Date(utcMs);
+
+    if (
+        parsed.getUTCFullYear() !== year ||
+        parsed.getUTCMonth() !== month - 1 ||
+        parsed.getUTCDate() !== day
+    ) {
+        return null;
+    }
+
+    return { utcMs };
+}
+
+function parseStoredBookingDate(value, endOfDay = false) {
+    if (!value) return null;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return null;
+    if (endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(String(value).trim())) {
+        parsed.setUTCHours(23, 59, 59, 999);
+    }
+    return parsed;
+}
+
+router.get("/search", async (req, res) => {
+    try {
+        const { city, district, pickupDate, returnDate } = req.query;
+
+        const parsedStart = parseISODate(pickupDate);
+        const parsedEnd = parseISODate(returnDate);
+
+        const queryStart = parsedStart ? new Date(parsedStart.utcMs) : null;
+        const queryEnd = parsedEnd
+            ? new Date(parsedEnd.utcMs + MS_PER_DAY - 1)
+            : null;
+
+        const cityLower =
+            city && String(city).toLowerCase() !== "any"
+                ? String(city).trim().toLowerCase()
+                : "";
+        const districtLower = district ? String(district).trim().toLowerCase() : "";
+
+        const bookings = await Booking.find({
+            status: { $nin: ["cancelled", "completed"] },
+        }).lean();
+
+        const matchedVehicleIds = new Set();
+
+        for (const booking of bookings) {
+            if (!booking.vehicleId) continue;
+
+            const pickupLocLower = String(booking.pickupLocation || "").toLowerCase();
+
+            const cityMatch = !cityLower || pickupLocLower.includes(cityLower);
+            const districtMatch = !districtLower || pickupLocLower.includes(districtLower);
+
+            if (!cityMatch || !districtMatch) continue;
+
+            if (queryStart && queryEnd) {
+                const bookingStart = parseStoredBookingDate(booking.pickupDate, false);
+                const bookingEnd = parseStoredBookingDate(booking.returnDate, true);
+
+                if (!bookingStart || !bookingEnd) continue;
+
+                const inDateRange =
+                    bookingStart <= queryEnd && bookingEnd >= queryStart;
+
+                if (!inDateRange) continue;
+            } else if (queryStart && !queryEnd) {
+                const bookingStart = parseStoredBookingDate(booking.pickupDate, false);
+                const bookingEnd = parseStoredBookingDate(booking.returnDate, true);
+                if (!bookingStart || !bookingEnd) continue;
+                if (!(bookingStart <= queryStart && bookingEnd >= queryStart)) continue;
+            }
+
+            matchedVehicleIds.add(String(booking.vehicleId));
+        }
+
+        const validIds = [...matchedVehicleIds]
+            .filter((id) => mongoose.Types.ObjectId.isValid(id))
+            .map((id) => new mongoose.Types.ObjectId(id));
+
+        if (validIds.length === 0) {
+            return res.json([]);
+        }
+
+        const vehicles = await Vehicle.find({ _id: { $in: validIds } }).sort({
+            daily_rate: 1,
+        });
+
+        const vehiclesWithImages = await Promise.all(
+            vehicles.map(async (vehicle) => {
+                const mainImage = await CarImage.findOne({
+                    vehicle_id: vehicle._id,
+                    is_main: true,
+                });
+
+                return {
+                    ...vehicle.toObject(),
+                    image_url: mainImage?.image_url || "",
+                };
+            })
+        );
+
+        res.json(vehiclesWithImages);
+    } catch (error) {
+        console.error("Search failed:", error);
+        res.status(500).json({ message: "Search failed" });
+    }
+});
+
+router.get("/:id/images", async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Nieprawidlowe ID pojazdu" });
+        }
+
+        const images = await CarImage.find({ vehicle_id: id })
+            .sort({ is_main: -1, order: 1, _id: 1 })
+            .lean();
+
+        res.json(images);
+    } catch (error) {
+        console.error("Blad pobierania zdjec pojazdu:", error);
+        res.status(500).json({ message: "Nie udalo sie pobrac zdjec pojazdu" });
+    }
+});
+
+
 router.patch("/:id", authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
