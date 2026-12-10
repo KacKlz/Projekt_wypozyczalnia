@@ -53,6 +53,33 @@ router.get("/", async (req, res) => {
     }
 });
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function parseISODate(value) {
+    if (!value) return null;
+
+    const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!match) return null;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+
+    const utcMs = Date.UTC(year, month - 1, day);
+    const parsed = new Date(utcMs);
+
+    if (
+        parsed.getUTCFullYear() !== year ||
+        parsed.getUTCMonth() !== month - 1 ||
+        parsed.getUTCDate() !== day
+    ) {
+        return null;
+    }
+
+    return { utcMs };
+}
+
 function parseStoredBookingDate(value, endOfDay = false) {
     if (!value) return null;
     const parsed = new Date(value);
